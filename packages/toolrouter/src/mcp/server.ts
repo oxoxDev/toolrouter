@@ -20,7 +20,7 @@ import type { Scope } from "../types.js";
 import type { Catalog } from "./catalog.js";
 import { rankTools } from "./rank.js";
 
-export const VERSION = "0.3.0";
+export const VERSION = "0.3.1";
 
 export interface GatewayOptions {
   /** The catalog, or a promise of it (built in the background while the client connects). */
@@ -41,9 +41,17 @@ export function servicesLine(cat: Catalog): string {
   return parts.length ? `Connected services: ${parts.join(", ")}.` : "";
 }
 
+/**
+ * The gateway's three tools are small (~420 tokens together) and the only way to the routed
+ * services, so they ask hosts that defer MCP tools behind a tool search (Claude Code) to load them
+ * up front: otherwise the model would have to search for `route_task` before it could route.
+ */
+const ALWAYS_LOAD = { "anthropic/alwaysLoad": true };
+
 const TOOLS = [
   {
     name: "route_task",
+    _meta: ALWAYS_LOAD,
     description:
       "Do one concrete action with the connected tools, described in plain words (e.g. \"list my open PRs in acme/web\", \"email bob@acme.com that the deck is ready\"). The tool router picks the right tool and fills its arguments. Read-only calls run immediately and return their result; a write comes back as a proposed call: check it with the user if needed, then run it with call_tool. If the answer is 'clarify', ask the user the question. If it is 'agent', no single call fits: use find_tools and call_tool step by step.",
     inputSchema: {
@@ -57,6 +65,7 @@ const TOOLS = [
   },
   {
     name: "find_tools",
+    _meta: ALWAYS_LOAD,
     description: "Search the connected tools for a query. Returns the best matches with their input schemas, to use with call_tool.",
     inputSchema: {
       type: "object",
@@ -69,6 +78,7 @@ const TOOLS = [
   },
   {
     name: "call_tool",
+    _meta: ALWAYS_LOAD,
     description: "Run one connected tool by the name route_task or find_tools gave, with its arguments.",
     inputSchema: {
       type: "object",

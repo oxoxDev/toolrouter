@@ -52,7 +52,10 @@ describe("catalog", () => {
 describe("gateway server", () => {
   it("offers route_task, find_tools and call_tool", async () => {
     const { client } = await gateway(() => ({}));
-    expect((await client.listTools()).tools.map((t) => t.name)).toEqual(["route_task", "find_tools", "call_tool"]);
+    const tools = (await client.listTools()).tools;
+    expect(tools.map((t) => t.name)).toEqual(["route_task", "find_tools", "call_tool"]);
+    // Hosts that defer MCP tools behind a tool search load these up front.
+    expect(tools.every((t) => t._meta?.["anthropic/alwaysLoad"] === true)).toBe(true);
   });
 
   it("registers the catalog once and runs a routed read on its server", async () => {
