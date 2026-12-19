@@ -20,7 +20,7 @@ import type { Scope } from "../types.js";
 import type { Catalog } from "./catalog.js";
 import { rankTools } from "./rank.js";
 
-export const VERSION = "0.3.1";
+export const VERSION = "0.3.2";
 
 export interface GatewayOptions {
   /** The catalog, or a promise of it (built in the background while the client connects). */

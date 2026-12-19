@@ -76,3 +76,12 @@ describe("rankTools", () => {
     expect(rankTools(tools, "zzz", 3)).toEqual([]);
   });
 });
+
+describe("retryAfter", () => {
+  it("is undefined when the answer has no Retry-After header", async () => {
+    const f = fakeFetch(() => ({ status: 402, body: { error: { code: "insufficient_balance", message: "low" } } }));
+    const err = await new ToolRouter({ baseUrl: "https://portal.tinyhumans.ai", fetch: f.fetch }).createSession({ tools: [] }).catch((e) => e);
+    expect(err.code).toBe("insufficient_balance");
+    expect(err.retryAfter).toBeUndefined();
+  });
+});

@@ -161,7 +161,8 @@ export class ToolRouter {
     }
     if (!res.ok) {
       const e = json?.error;
-      const retry = Number(res.headers.get("retry-after"));
+      const header = res.headers.get("retry-after");
+      const retry = header === null || header.trim() === "" ? NaN : Number(header);
       throw new ToolRouterError(
         e?.message ?? `HTTP ${res.status}${text ? `: ${text.slice(0, 200)}` : ""}`,
         res.status,
