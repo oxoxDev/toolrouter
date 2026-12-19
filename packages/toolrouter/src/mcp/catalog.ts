@@ -3,8 +3,8 @@
  * can run) plus plain tool definitions from the config (which it can only
  * route, never run).
  *
- * Config file (`TOOLROUTER_CONFIG`, else `./.toolrouter.json`, else
- * `~/.config/toolrouter/config.json`), in the same
+ * Config: `TOOLROUTER_CONFIG` alone, or else `~/.config/toolrouter/config.json`
+ * merged with the project's `./.toolrouter.json`, in the same
  * shape as Claude's `.mcp.json` plus a few keys:
  *
  * ```json
@@ -20,15 +20,16 @@
  *
  * `${VAR}` in any string is replaced from the environment.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import type { ExecutePolicy } from "../shim.js";
 import type { Scope, Tool } from "../types.js";
 
 export type ServerConfig =
   | { command: string; args?: string[]; env?: Record<string, string>; cwd?: string; disabled?: boolean }
-  | { url: string; headers?: Record<string, string>; disabled?: boolean };
+  /** `oauth`: sign in with `toolrouter-mcp login <name>`; tokens in `~/.config/toolrouter/auth/`. */
+  | { url: string; type?: "http" | "sse"; headers?: Record<string, string>; oauth?: boolean; disabled?: boolean };
 
 export interface GatewayConfig {
   mcpServers?: Record<string, ServerConfig>;
@@ -100,6 +101,16 @@ export class Catalog {
     return n;
   }
 
+  /** Tool counts per server (and `host` for config-only tools), for descriptions and the cache. */
+  summary(): Record<string, number> {
+    const out: Record<string, number> = {};
+    for (const e of this.byName.values()) {
+      const k = e.server ?? "host";
+      out[k] = (out[k] ?? 0) + 1;
+    }
+    return out;
+  }
+
   async close(): Promise<void> {
     await Promise.allSettled(this.clients.map((c) => c.close?.()));
   }
@@ -128,22 +139,32 @@ export function fromMcp(name: string, server: string, t: McpTool): Tool {
   return { name, description, parameters: t.inputSchema, integration: server, ...(kind ? { kind } : {}) };
 }
 
+/** The user config: `$XDG_CONFIG_HOME/toolrouter/config.json` (default `~/.config/…`). */
+export function userConfigPath(env: NodeJS.ProcessEnv = process.env): string {
+  return join(env.XDG_CONFIG_HOME || join(homedir(), ".config"), "toolrouter", "config.json");
+}
+
 /**
- * Read the config file: `path`, else `TOOLROUTER_CONFIG`, else `./.toolrouter.json`, else
- * `~/.config/toolrouter/config.json`. No file → empty config; a named file that is missing throws.
+ * Read the config: `path` or `TOOLROUTER_CONFIG` alone when given (a missing file throws); otherwise
+ * the user config (`~/.config/toolrouter/config.json`, where `takeover` moves Claude Code's servers)
+ * merged with the project's `./.toolrouter.json`, which wins on a name clash. No file → empty config.
+ * `path` is the last file read; `paths` all of them.
  */
-export function loadConfig(path?: string, env: NodeJS.ProcessEnv = process.env): { config: GatewayConfig; path?: string } {
+export function loadConfig(path?: string, env: NodeJS.ProcessEnv = process.env): { config: GatewayConfig; path?: string; paths: string[] } {
   const explicit = path || env.TOOLROUTER_CONFIG || undefined;
-  const candidates = explicit
-    ? [resolve(explicit)]
-    : [resolve(".toolrouter.json"), join(env.XDG_CONFIG_HOME || join(homedir(), ".config"), "toolrouter", "config.json")];
-  const file = candidates.find((f) => existsSync(f));
-  if (!file) {
-    if (explicit) throw new Error(`toolrouter config not found: ${candidates[0]}`);
-    return { config: {} };
+  if (explicit && !existsSync(resolve(explicit))) throw new Error(`toolrouter config not found: ${resolve(explicit)}`);
+  const files = (explicit ? [resolve(explicit)] : [userConfigPath(env), resolve(".toolrouter.json")]).filter(
+    (f, i, all) => existsSync(f) && all.indexOf(f) === i,
+  );
+  const config: GatewayConfig = {};
+  for (const f of files) {
+    const c = expandEnv(JSON.parse(readFileSync(f, "utf8")), env) as GatewayConfig;
+    if (c.mcpServers) config.mcpServers = { ...config.mcpServers, ...c.mcpServers };
+    if (c.tools) config.tools = [...(config.tools ?? []).filter((t) => !c.tools!.some((x) => x.name === t.name)), ...c.tools];
+    if (c.execute) config.execute = c.execute;
+    if (c.scope) config.scope = c.scope;
   }
-  const raw = JSON.parse(readFileSync(file, "utf8"));
-  return { config: expandEnv(raw, env) as GatewayConfig, path: file };
+  return { config, path: files.at(-1), paths: files };
 }
 
 /** Replace `${VAR}` (and `${VAR:-default}`) in every string. */
@@ -170,8 +191,15 @@ export async function connectServer(name: string, cfg: ServerConfig): Promise<Mc
       }),
     );
   } else {
-    const { StreamableHTTPClientTransport } = await import("@modelcontextprotocol/sdk/client/streamableHttp.js");
-    await client.connect(new StreamableHTTPClientTransport(new URL(cfg.url), { requestInit: { headers: cfg.headers ?? {} } }));
+    const authProvider = cfg.oauth ? new (await import("./oauth.js")).FileOAuthProvider(name) : undefined;
+    const init = { requestInit: { headers: cfg.headers ?? {} }, authProvider };
+    if (cfg.type === "sse") {
+      const { SSEClientTransport } = await import("@modelcontextprotocol/sdk/client/sse.js");
+      await client.connect(new SSEClientTransport(new URL(cfg.url), init));
+    } else {
+      const { StreamableHTTPClientTransport } = await import("@modelcontextprotocol/sdk/client/streamableHttp.js");
+      await client.connect(new StreamableHTTPClientTransport(new URL(cfg.url), init));
+    }
   }
   return client;
 }
@@ -195,4 +223,20 @@ export async function buildCatalog(
   }
   for (const t of config.tools ?? []) catalog.addTool(t);
   return catalog;
+}
+
+/** Where the gateway notes what it is serving, for the plugin's session hook. */
+export function catalogCachePath(env: NodeJS.ProcessEnv = process.env): string {
+  return join(env.XDG_CACHE_HOME || join(homedir(), ".cache"), "toolrouter", "catalog.json");
+}
+
+/** Write server names and tool counts (no schemas, no secrets) to the cache. Best effort. */
+export function writeCatalogCache(catalog: Catalog, path = catalogCachePath()): void {
+  try {
+    mkdirSync(dirname(path), { recursive: true });
+    const body = { updated_at: new Date().toISOString(), servers: catalog.summary(), failures: catalog.failures.map((f) => f.server) };
+    writeFileSync(path, JSON.stringify(body, null, 2) + "\n");
+  } catch {
+    // The cache only improves the hook's note; never fail the gateway over it.
+  }
 }

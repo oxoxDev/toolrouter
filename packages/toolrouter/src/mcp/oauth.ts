@@ -1,0 +1,157 @@
+/**
+ * OAuth for remote MCP servers that the gateway runs (`"oauth": true` in its
+ * config): an `OAuthClientProvider` for the MCP SDK that keeps the dynamically
+ * registered client, the tokens and the PKCE verifier in one private JSON file
+ * per server (`~/.config/toolrouter/auth/<server>.json`, mode 600).
+ *
+ * `toolrouter-mcp login <server>` runs the browser sign-in once (interactive
+ * provider + a loopback callback). After that the gateway connects with a
+ * non-interactive provider: the SDK sends the stored access token and refreshes
+ * it; with nothing usable it fails with a hint to log in, never opening a browser.
+ */
+import { execFile } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { homedir } from "node:os";
+import { dirname, join } from "node:path";
+import type { OAuthClientProvider } from "@modelcontextprotocol/sdk/client/auth.js";
+import type { OAuthClientInformationMixed, OAuthClientMetadata, OAuthTokens } from "@modelcontextprotocol/sdk/shared/auth.js";
+
+/** Fixed loopback callback, registered with the server at dynamic client registration. */
+export const OAUTH_CALLBACK_PORT = Number(process.env.TOOLROUTER_OAUTH_PORT || 8977);
+export const OAUTH_REDIRECT = `http://127.0.0.1:${OAUTH_CALLBACK_PORT}/callback`;
+
+interface Stored {
+  client?: OAuthClientInformationMixed;
+  tokens?: OAuthTokens;
+  verifier?: string;
+}
+
+export function authDir(env: NodeJS.ProcessEnv = process.env): string {
+  return env.TOOLROUTER_AUTH_DIR || join(env.XDG_CONFIG_HOME || join(homedir(), ".config"), "toolrouter", "auth");
+}
+
+export function authFile(server: string, dir = authDir()): string {
+  return join(dir, `${server.replace(/[^\w.-]/g, "_")}.json`);
+}
+
+export class FileOAuthProvider implements OAuthClientProvider {
+  private readonly file: string;
+
+  /** @param onAuthorize called with the sign-in URL; omit it (the gateway) to fail with a hint instead. */
+  constructor(
+    readonly server: string,
+    private readonly onAuthorize?: (url: URL) => void | Promise<void>,
+    dir?: string,
+  ) {
+    this.file = authFile(server, dir);
+  }
+
+  private read(): Stored {
+    return existsSync(this.file) ? (JSON.parse(readFileSync(this.file, "utf8")) as Stored) : {};
+  }
+
+  private write(s: Stored): void {
+    mkdirSync(dirname(this.file), { recursive: true, mode: 0o700 });
+    writeFileSync(this.file, JSON.stringify(s, null, 2), { mode: 0o600 });
+  }
+
+  get redirectUrl(): string {
+    return OAUTH_REDIRECT;
+  }
+
+  get clientMetadata(): OAuthClientMetadata {
+    return {
+      client_name: "toolrouter",
+      redirect_uris: [OAUTH_REDIRECT],
+      grant_types: ["authorization_code", "refresh_token"],
+      response_types: ["code"],
+      token_endpoint_auth_method: "none",
+    };
+  }
+
+  clientInformation(): OAuthClientInformationMixed | undefined {
+    return this.read().client;
+  }
+  saveClientInformation(client: OAuthClientInformationMixed): void {
+    this.write({ ...this.read(), client });
+  }
+  tokens(): OAuthTokens | undefined {
+    return this.read().tokens;
+  }
+  saveTokens(tokens: OAuthTokens): void {
+    this.write({ ...this.read(), tokens });
+  }
+  async redirectToAuthorization(url: URL): Promise<void> {
+    if (!this.onAuthorize) throw new Error(`not signed in to "${this.server}": run \`toolrouter-mcp login ${this.server}\``);
+    await this.onAuthorize(url);
+  }
+  saveCodeVerifier(verifier: string): void {
+    this.write({ ...this.read(), verifier });
+  }
+  codeVerifier(): string {
+    const v = this.read().verifier;
+    if (!v) throw new Error("no PKCE code verifier saved");
+    return v;
+  }
+  invalidateCredentials(scope: "all" | "client" | "tokens" | "verifier" | "discovery"): void {
+    const s = this.read();
+    if (scope === "all" || scope === "client") delete s.client;
+    if (scope === "all" || scope === "tokens") delete s.tokens;
+    if (scope === "all" || scope === "verifier") delete s.verifier;
+    this.write(s);
+  }
+}
+
+/** Resolves with the authorization code from the loopback redirect (5 minutes at most). */
+function waitForCode(): Promise<string> {
+  return new Promise((ok, fail) => {
+    const srv = createServer((req, res) => {
+      const u = new URL(req.url ?? "/", "http://127.0.0.1");
+      if (u.pathname !== "/callback") return void res.writeHead(404).end();
+      const code = u.searchParams.get("code");
+      const err = u.searchParams.get("error");
+      res.writeHead(200, { "content-type": "text/html" }).end(code ? "<p>Signed in. You can close this tab.</p>" : "<p>Sign-in failed.</p>");
+      srv.close();
+      clearTimeout(timer);
+      code ? ok(code) : fail(new Error(`authorization failed: ${err ?? "no code"}`));
+    });
+    const timer = setTimeout(() => {
+      srv.close();
+      fail(new Error("sign-in timed out after 5 minutes"));
+    }, 300_000);
+    srv.listen(OAUTH_CALLBACK_PORT, "127.0.0.1");
+  });
+}
+
+/** Browser sign-in for one server; returns its tool names. Prints the URL (and tries to open it). */
+export async function login(server: string, url: string, type?: "http" | "sse"): Promise<string[]> {
+  const { Client } = await import("@modelcontextprotocol/sdk/client/index.js");
+  const { UnauthorizedError } = await import("@modelcontextprotocol/sdk/client/auth.js");
+  const provider = new FileOAuthProvider(server, (authUrl) => {
+    console.log(`Sign in to ${server}:\n  ${authUrl}\n`);
+    const opener = process.platform === "darwin" ? "open" : process.platform === "win32" ? "explorer" : "xdg-open";
+    execFile(opener, [authUrl.toString()], () => {});
+  });
+  const transport = async () => {
+    if (type === "sse") {
+      const { SSEClientTransport } = await import("@modelcontextprotocol/sdk/client/sse.js");
+      return new SSEClientTransport(new URL(url), { authProvider: provider });
+    }
+    const { StreamableHTTPClientTransport } = await import("@modelcontextprotocol/sdk/client/streamableHttp.js");
+    return new StreamableHTTPClientTransport(new URL(url), { authProvider: provider });
+  };
+  let client = new Client({ name: "toolrouter-login", version: "0" });
+  const t = await transport();
+  try {
+    await client.connect(t);
+  } catch (err) {
+    if (!(err instanceof UnauthorizedError)) throw err;
+    await t.finishAuth(await waitForCode());
+    client = new Client({ name: "toolrouter-login", version: "0" });
+    await client.connect(await transport());
+  }
+  const { tools } = await client.listTools();
+  await client.close();
+  return tools.map((x) => x.name);
+}

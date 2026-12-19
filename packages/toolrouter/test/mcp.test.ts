@@ -139,3 +139,33 @@ describe("loadConfig", () => {
     expect(() => loadConfig("/nope/missing.json", {})).toThrow("not found");
   });
 });
+
+describe("services in route_task", () => {
+  it("names the connected services and their tool counts", async () => {
+    const { client } = await gateway(() => ({}));
+    const route = (await client.listTools()).tools.find((t) => t.name === "route_task")!;
+    expect(route.description).toContain("Connected services: gh (2 tools), host tools (1 tool).");
+  });
+});
+
+describe("loadConfig merge", () => {
+  it("merges the user config with the project's, the project winning", async () => {
+    const { mkdtempSync, mkdirSync, writeFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const { tmpdir } = await import("node:os");
+    const { loadConfig } = await import("../src/mcp/catalog.js");
+    const root = mkdtempSync(join(tmpdir(), "toolrouter-merge-"));
+    mkdirSync(join(root, "xdg", "toolrouter"), { recursive: true });
+    writeFileSync(join(root, "xdg", "toolrouter", "config.json"), JSON.stringify({ mcpServers: { a: { command: "user-a" }, b: { command: "b" } } }));
+    writeFileSync(join(root, ".toolrouter.json"), JSON.stringify({ mcpServers: { a: { command: "project-a" } }, execute: "all" }));
+    const cwd = process.cwd();
+    process.chdir(root);
+    try {
+      const { config, paths } = loadConfig(undefined, { XDG_CONFIG_HOME: join(root, "xdg") });
+      expect(config).toEqual({ mcpServers: { a: { command: "project-a" }, b: { command: "b" } }, execute: "all" });
+      expect(paths).toHaveLength(2);
+    } finally {
+      process.chdir(cwd);
+    }
+  });
+});

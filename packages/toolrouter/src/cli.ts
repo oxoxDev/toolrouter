@@ -1,50 +1,131 @@
 #!/usr/bin/env node
 /**
- * `toolrouter-mcp`: run the tool router gateway as an MCP server over stdio.
+ * `toolrouter-mcp`: the tool router gateway as an MCP server over stdio, plus
+ * commands that move Claude Code's MCP servers behind it.
+ *
+ *   toolrouter-mcp [config.json]          run the gateway (stdio)
+ *   toolrouter-mcp status                 what is routed, and what takeover would move
+ *   toolrouter-mcp takeover [--yes] [--with-oauth] [--only a,b] [--include a,b] [--project dir]
+ *                                         move Claude Code's servers behind the router
+ *                                         (prints the plan and changes nothing without --yes)
+ *   toolrouter-mcp login <server>         OAuth sign-in for a moved remote server
+ *   toolrouter-mcp restore [name ...]     put moved servers back into Claude Code
  *
  * Environment:
  * - `TOOLROUTER_URL` (default Portal, https://portal.tinyhumans.ai/api/router) and `TOOLROUTER_API_KEY`
  *   (a Portal key, `ptl_…`): the router.
- * - `TOOLROUTER_CONFIG`: the gateway config (default `./.toolrouter.json`, then `~/.config/toolrouter/config.json`).
+ * - `TOOLROUTER_CONFIG`: one config file instead of `~/.config/toolrouter/config.json` + `./.toolrouter.json`.
  * - `TOOLROUTER_EXECUTE`: `reads` (default), `all` or `none`; overrides the config's `execute`.
  */
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { defaultPaths, describePlan, plan, probe, restore, takeover } from "./claude.js";
 import { ToolRouter } from "./client.js";
-import { buildCatalog, loadConfig } from "./mcp/catalog.js";
+import { buildCatalog, loadConfig, writeCatalogCache } from "./mcp/catalog.js";
+import { login } from "./mcp/oauth.js";
 import { createGatewayServer, VERSION } from "./mcp/server.js";
 import type { ExecutePolicy } from "./shim.js";
 
-const arg = process.argv[2];
-if (arg === "--version" || arg === "-v") {
-  console.log(VERSION);
-  process.exit(0);
-}
-if (arg === "--help" || arg === "-h") {
-  console.log("toolrouter-mcp: the tool router as an MCP gateway over stdio.\nEnv: TOOLROUTER_URL, TOOLROUTER_API_KEY, TOOLROUTER_CONFIG, TOOLROUTER_EXECUTE=reads|all|none");
-  process.exit(0);
+const [cmd, ...rest] = process.argv.slice(2);
+
+/** `--name value` or `--name=value` as a comma-separated list. */
+function listFlag(name: string): string[] | undefined {
+  const i = rest.findIndex((a) => a === `--${name}` || a.startsWith(`--${name}=`));
+  if (i < 0) return undefined;
+  const v = rest[i]!.includes("=") ? rest[i]!.split("=")[1] : rest[i + 1];
+  return v ? v.split(",").map((s) => s.trim()).filter(Boolean) : [];
 }
 
-const { config, path } = loadConfig(arg);
-const policy = (process.env.TOOLROUTER_EXECUTE || config.execute || "reads") as ExecutePolicy;
-if (!["reads", "all", "none"].includes(policy)) {
-  console.error(`toolrouter-mcp: TOOLROUTER_EXECUTE must be reads, all or none (got ${policy})`);
-  process.exit(2);
+switch (cmd) {
+  case "--version":
+  case "-v":
+    console.log(VERSION);
+    break;
+  case "--help":
+  case "-h":
+    console.log(
+      "toolrouter-mcp [config.json] | status | takeover [--yes] [--with-oauth] [--only a,b] [--include a,b] [--project dir] | login <server> | restore [name ...]\n" +
+        "Env: TOOLROUTER_URL, TOOLROUTER_API_KEY, TOOLROUTER_CONFIG, TOOLROUTER_EXECUTE=reads|all|none",
+    );
+    break;
+  case "status":
+  case "takeover": {
+    const paths = defaultPaths();
+    const project = listFlag("project")?.[0];
+    const items = await probe(plan({ paths, project, only: listFlag("only"), include: listFlag("include") }), {
+      withOAuth: rest.includes("--with-oauth"),
+    });
+    if (cmd === "status") {
+      const { config, paths: files } = loadConfig();
+      const { existsSync } = await import("node:fs");
+      const { authFile } = await import("./mcp/oauth.js");
+      const routed = Object.entries(config.mcpServers ?? {}).map(([n, c]) =>
+        "url" in c && c.oauth && !existsSync(authFile(n)) ? `${n} (not signed in: toolrouter-mcp login ${n})` : n,
+      );
+      console.log(`Routed by the gateway (${files.join(", ") || "no config"}): ${routed.join(", ") || "none"}`);
+      console.log(`Still in Claude Code:\n${describePlan(items)}`);
+      break;
+    }
+    console.log(describePlan(items));
+    if (!rest.includes("--yes")) {
+      console.log("\nDry run: nothing changed. Run again with --yes to move the servers marked 'move'.");
+      break;
+    }
+    const moved = await takeover(items, paths);
+    const logins = items.filter((i) => i.needsLogin && i.gateway).map((i) => `  toolrouter-mcp login ${i.name}`);
+    console.log(
+      moved.length
+        ? `\nMoved behind the router: ${moved.join(", ")}.\nGateway config: ${paths.gatewayConfig}\nBackup: ${paths.backup}\n` +
+            (logins.length ? `Sign in to these once:\n${logins.join("\n")}\n` : "") +
+            "Restart Claude Code to apply. Undo with: toolrouter-mcp restore"
+        : "\nNothing to move.",
+    );
+    break;
+  }
+  case "login": {
+    const name = rest[0];
+    const { config } = loadConfig();
+    const cfg = name ? config.mcpServers?.[name] : undefined;
+    if (!cfg || !("url" in cfg)) {
+      const remote = Object.entries(config.mcpServers ?? {}).filter(([, c]) => "url" in c).map(([n]) => n);
+      console.error(`usage: toolrouter-mcp login <server>  (remote servers in the gateway config: ${remote.join(", ") || "none"})`);
+      process.exit(1);
+    }
+    const tools = await login(name!, cfg.url, cfg.type);
+    console.log(`Signed in to ${name}: ${tools.length} tools.`);
+    process.exit(0);
+  }
+  case "restore": {
+    const names = rest.filter((a) => !a.startsWith("--"));
+    const back = await restore(defaultPaths(), names.length ? names : undefined);
+    console.log(back.length ? `Restored to Claude Code: ${back.join(", ")}. Restart Claude Code to apply.` : "Nothing to restore.");
+    break;
+  }
+  default:
+    await serve(cmd);
 }
-const catalog = buildCatalog(config);
-catalog.then(
-  (c) => {
-    console.error(`toolrouter-mcp: ${c.tools.length} tools from ${path ?? "no config file"}`);
-    for (const f of c.failures) console.error(`toolrouter-mcp: server ${f.server} failed: ${f.error}`);
-  },
-  (err) => console.error(`toolrouter-mcp: catalog failed: ${err}`),
-);
 
-const server = createGatewayServer({ catalog, router: new ToolRouter(), execute: policy, scope: config.scope });
-await server.connect(new StdioServerTransport());
-
-const shutdown = async () => {
-  await (await catalog.catch(() => undefined))?.close();
-  process.exit(0);
-};
-process.on("SIGINT", shutdown);
-process.on("SIGTERM", shutdown);
+async function serve(configPath?: string): Promise<void> {
+  const { config, paths } = loadConfig(configPath);
+  const policy = (process.env.TOOLROUTER_EXECUTE || config.execute || "reads") as ExecutePolicy;
+  if (!["reads", "all", "none"].includes(policy)) {
+    console.error(`toolrouter-mcp: TOOLROUTER_EXECUTE must be reads, all or none (got ${policy})`);
+    process.exit(2);
+  }
+  const catalog = buildCatalog(config);
+  catalog.then(
+    (c) => {
+      console.error(`toolrouter-mcp: ${c.tools.length} tools from ${paths.join(", ") || "no config file"}`);
+      for (const f of c.failures) console.error(`toolrouter-mcp: server ${f.server} failed: ${f.error}`);
+      writeCatalogCache(c);
+    },
+    (err) => console.error(`toolrouter-mcp: catalog failed: ${err}`),
+  );
+  const server = createGatewayServer({ catalog, router: new ToolRouter(), execute: policy, scope: config.scope });
+  await server.connect(new StdioServerTransport());
+  const shutdown = async () => {
+    await (await catalog.catch(() => undefined))?.close();
+    process.exit(0);
+  };
+  process.on("SIGINT", shutdown);
+  process.on("SIGTERM", shutdown);
+}

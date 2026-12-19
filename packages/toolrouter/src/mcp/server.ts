@@ -20,7 +20,7 @@ import type { Scope } from "../types.js";
 import type { Catalog } from "./catalog.js";
 import { rankTools } from "./rank.js";
 
-export const VERSION = "0.2.0";
+export const VERSION = "0.3.0";
 
 export interface GatewayOptions {
   /** The catalog, or a promise of it (built in the background while the client connects). */
@@ -31,6 +31,14 @@ export interface GatewayOptions {
   scope?: Scope;
   /** Local time for "tomorrow" and the like. Default: the machine's clock and offset. */
   now?: () => string;
+  /** How long tools/list waits for the catalog to name the services. Default 15 s. */
+  listWaitMs?: number;
+}
+
+/** "Connected services: github (26 tools), linear (31 tools)." or "" when there are none. */
+export function servicesLine(cat: Catalog): string {
+  const parts = Object.entries(cat.summary()).map(([s, n]) => `${s === "host" ? "host tools" : s} (${n} tool${n === 1 ? "" : "s"})`);
+  return parts.length ? `Connected services: ${parts.join(", ")}.` : "";
 }
 
 const TOOLS = [
@@ -99,7 +107,13 @@ export function createGatewayServer(opts: GatewayOptions): Server {
     },
   );
 
-  server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: TOOLS }));
+  // route_task names the services behind it, once the catalog is ready (or after a short wait).
+  server.setRequestHandler(ListToolsRequestSchema, async () => {
+    const cat = await Promise.race([catalog, new Promise<undefined>((r) => setTimeout(() => r(undefined), opts.listWaitMs ?? 15_000).unref())]).catch(() => undefined);
+    const services = cat ? servicesLine(cat) : "";
+    if (!services) return { tools: TOOLS };
+    return { tools: TOOLS.map((t) => (t.name === "route_task" ? { ...t, description: `${t.description}\n\n${services}` } : t)) };
+  });
 
   server.setRequestHandler(CallToolRequestSchema, async (req): Promise<ToolResult> => {
     const args = (req.params.arguments ?? {}) as Record<string, unknown>;

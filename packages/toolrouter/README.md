@@ -122,9 +122,10 @@ registering tools on the first one) is billed.
 
 ### Config
 
-The gateway reads `TOOLROUTER_CONFIG`, else `./.toolrouter.json`, else
-`~/.config/toolrouter/config.json`. It uses the `.mcp.json` format plus a few
-keys. `${VAR}` and `${VAR:-default}` are filled in from the environment.
+The gateway reads `~/.config/toolrouter/config.json` (the user config) merged
+with the project's `./.toolrouter.json`, which wins on a name clash; or only
+`TOOLROUTER_CONFIG` when that is set. It uses the `.mcp.json` format plus a
+few keys. `${VAR}` and `${VAR:-default}` are filled in from the environment.
 
 ```json
 {
@@ -138,9 +139,11 @@ keys. `${VAR}` and `${VAR:-default}` are filled in from the environment.
 }
 ```
 
-- `mcpServers`: stdio (`command`, `args`, `env`, `cwd`) or Streamable HTTP
-  (`url`, `headers`). A server that fails to connect is skipped and reported on
-  stderr and in the tool answers.
+- `mcpServers`: stdio (`command`, `args`, `env`, `cwd`), Streamable HTTP
+  (`url`, `headers`) or SSE (`"type": "sse"`). `"oauth": true` signs in with
+  OAuth: run `toolrouter-mcp login <name>` once (tokens in
+  `~/.config/toolrouter/auth/`, mode 600). A server that fails to connect is
+  skipped and reported on stderr and in the tool answers.
 - `tools`: extra tools to route over that the gateway cannot run. Calls to them
   come back as proposed calls for the host.
 - `execute`: `reads` (default), `all` or `none`. `TOOLROUTER_EXECUTE`
@@ -152,6 +155,37 @@ keys. `${VAR}` and `${VAR:-default}` are filled in from the environment.
 
 The session is created on the first `route_task` or `find_tools`, not at
 start-up, so a router that is down does not stop the MCP client from starting.
+
+`route_task`'s description names the connected services and their tool
+counts, so the model knows what is reachable without seeing every tool. The
+gateway also writes those counts (no schemas, no secrets) to
+`~/.cache/toolrouter/catalog.json` for the Claude Code plugin's session hook.
+
+### Moving Claude Code's servers behind the router
+
+```sh
+toolrouter-mcp status                     # what is routed, what is still in Claude Code
+toolrouter-mcp takeover                   # dry run: the plan, nothing changed
+toolrouter-mcp takeover --yes             # move the servers marked "move"
+toolrouter-mcp takeover --yes --with-oauth   # also move servers that need an OAuth sign-in
+toolrouter-mcp login notion               # sign in once, for each of those
+toolrouter-mcp restore [name ...]         # put them back
+```
+
+`takeover` reads Claude Code's user-scope servers and the current project's
+local-scope servers from `~/.claude.json`. It writes the movable ones to
+`~/.config/toolrouter/config.json` and a backup to `takeover.json` beside it
+(both mode 600), then removes them from Claude Code with `claude mcp remove`.
+Claude Code then loads only the gateway's three tools. `restore` re-adds them
+with `claude mcp add-json`.
+
+- **stdio** servers and HTTP servers with static headers move as they are.
+- An **HTTP server without headers** is probed. If it answers without
+  credentials, it moves. If it asks for OAuth (401), it moves only with
+  `--with-oauth`, and you then run `login` for it: Claude Code's tokens stay in
+  its own credential store. If it can't be reached, it stays.
+- **claude.ai connectors** and other plugins' servers are not in
+  `~/.claude.json` and are never touched.
 
 ### Library use
 
