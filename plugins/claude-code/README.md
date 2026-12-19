@@ -34,3 +34,10 @@ The MCP server runs `toolrouter-mcp` from the
 3. Optional: `TOOLROUTER_EXECUTE=reads|all|none` (default `reads`).
 
 Or run `/toolrouter:setup` and let Claude walk you through it.
+
+## Notes
+
+The server starts with `npx --prefix "$HOME"`. Without the prefix, npm refuses
+to run inside a project whose `package.json` names another package manager
+under `devEngines` (pnpm or yarn projects). The gateway still runs in the
+project folder, so it finds `.toolrouter.json` there.
