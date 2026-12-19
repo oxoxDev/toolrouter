@@ -1,7 +1,8 @@
 name: publish
 # Publishes @tinyhumansai/toolrouter to npm when a v* tag is pushed (e.g. v0.1.0),
 # with npm trusted publishing: GitHub's OIDC token, no NPM_TOKEN secret. The
-# package's trusted publisher on npmjs.com must name this repo and this file.
+# package's trusted publisher on npmjs.com must name this repo, this file and
+# the `npm` environment. That environment only accepts v* tags.
 on:
   push:
     tags: ["v*"]
@@ -11,6 +12,9 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/@tinyhumansai/toolrouter
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
