@@ -19,7 +19,7 @@ import { act, type ExecutePolicy, type TaskOutcome } from "../shim.js";
 import type { Scope } from "../types.js";
 import type { Catalog } from "./catalog.js";
 
-export const VERSION = "0.1.0";
+export const VERSION = "0.1.1";
 
 export interface GatewayOptions {
   /** The catalog, or a promise of it (built in the background while the client connects). */

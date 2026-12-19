@@ -1,20 +1,48 @@
 {
   "name": "@tinyhumansai/toolrouter",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "TypeScript client, direct-call shim and MCP gateway for the tool router: send a task, get back the one tool call that does it.",
   "license": "MIT",
   "type": "module",
-  "repository": { "type": "git", "url": "git+https://github.com/tinyhumansai/toolrouter.git", "directory": "packages/toolrouter" },
-  "homepage": "https://github.com/tinyhumansai/toolrouter#readme",
-  "keywords": ["tool-router", "tools", "agents", "mcp", "llm", "function-calling"],
-  "engines": { "node": ">=20" },
-  "exports": {
-    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
-    "./mcp": { "types": "./dist/mcp/index.d.ts", "import": "./dist/mcp/index.js" }
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tinyhumansai/toolrouter.git",
+    "directory": "packages/toolrouter"
   },
-  "bin": { "toolrouter-mcp": "./dist/cli.js" },
-  "files": ["dist", "src", "README.md", "LICENSE"],
-  "publishConfig": { "access": "public" },
+  "homepage": "https://github.com/tinyhumansai/toolrouter#readme",
+  "keywords": [
+    "tool-router",
+    "tools",
+    "agents",
+    "mcp",
+    "llm",
+    "function-calling"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./mcp": {
+      "types": "./dist/mcp/index.d.ts",
+      "import": "./dist/mcp/index.js"
+    }
+  },
+  "bin": {
+    "toolrouter-mcp": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json && chmod +x dist/cli.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
