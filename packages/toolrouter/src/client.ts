@@ -1,0 +1,226 @@
+/**
+ * `ToolRouter`: a typed client for the tool router's HTTP API, and
+ * `RouterSession`, which owns one session for a fixed tool set and recreates
+ * it when it expires.
+ */
+import type {
+  CreateSessionRequest,
+  Decision,
+  RouteRecord,
+  RouteRequest,
+  SessionCreated,
+  SessionInfo,
+  SessionTools,
+  Shortlist,
+  ShortlistRequest,
+  Tool,
+  Usage,
+} from "./types.js";
+
+export const DEFAULT_BASE_URL = "http://localhost:8080";
+
+export interface ToolRouterOptions {
+  /** Server root, e.g. `https://router.example.com`. Default `TOOLROUTER_URL` or `http://localhost:8080`. */
+  baseUrl?: string;
+  /** Sent as `Authorization: Bearer …`. Default `TOOLROUTER_API_KEY`. */
+  apiKey?: string;
+  /** Extra headers on every request. */
+  headers?: Record<string, string>;
+  /** Per-request timeout in ms (default 30 000). */
+  timeoutMs?: number;
+  /** Injected `fetch`, for tests or custom agents. */
+  fetch?: typeof fetch;
+}
+
+/** An error answer from the router (`{"error": {code, message, request_id}}`) or a transport failure. */
+export class ToolRouterError extends Error {
+  override name = "ToolRouterError";
+  constructor(
+    message: string,
+    /** HTTP status; 0 for a network error or timeout. */
+    readonly status: number,
+    /** Server error code: `invalid_request`, `unauthorized`, `not_found`, `indexing`, `no_tools_in_scope`, … */
+    readonly code: string,
+    readonly requestId?: string,
+    readonly usage?: Usage,
+  ) {
+    super(message);
+  }
+}
+
+export class ToolRouter {
+  readonly baseUrl: string;
+  private readonly apiKey?: string;
+  private readonly headers: Record<string, string>;
+  private readonly timeoutMs: number;
+  private readonly fetchImpl: typeof fetch;
+
+  constructor(opts: ToolRouterOptions = {}) {
+    const env = typeof process === "undefined" ? {} : process.env;
+    this.baseUrl = (opts.baseUrl ?? env.TOOLROUTER_URL ?? DEFAULT_BASE_URL).replace(/\/+$/, "");
+    this.apiKey = opts.apiKey ?? (env.TOOLROUTER_API_KEY || undefined);
+    this.headers = opts.headers ?? {};
+    this.timeoutMs = opts.timeoutMs ?? 30_000;
+    this.fetchImpl = opts.fetch ?? globalThis.fetch;
+  }
+
+  /** Register a tool set. Identical tools are cached server-side and shared across sessions. */
+  createSession(req: CreateSessionRequest): Promise<SessionCreated> {
+    return this.request("POST", "/v1/sessions", req);
+  }
+
+  getSession(id: string): Promise<SessionInfo> {
+    return this.request("GET", `/v1/sessions/${enc(id)}`);
+  }
+
+  async deleteSession(id: string): Promise<void> {
+    await this.request("DELETE", `/v1/sessions/${enc(id)}`);
+  }
+
+  /** Add tools to a session, replacing any with the same name. */
+  addTools(id: string, tools: Tool[]): Promise<SessionCreated> {
+    return this.request("POST", `/v1/sessions/${enc(id)}/tools`, { tools });
+  }
+
+  listTools(id: string): Promise<SessionTools> {
+    return this.request("GET", `/v1/sessions/${enc(id)}/tools`);
+  }
+
+  /** Rank the session's tools for a task (BM25 + embeddings). No model picks. */
+  shortlist(id: string, req: ShortlistRequest): Promise<Shortlist> {
+    return this.request("POST", `/v1/sessions/${enc(id)}/shortlist`, req);
+  }
+
+  /** Turn a task into a `call`, `clarify` or `agent` decision. */
+  route(id: string, req: RouteRequest): Promise<Decision> {
+    return this.request("POST", `/v1/sessions/${enc(id)}/route`, req);
+  }
+
+  /** The audit record of a past route. */
+  getRoute(routeId: string): Promise<RouteRecord> {
+    return this.request("GET", `/v1/routes/${enc(routeId)}`);
+  }
+
+  private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
+    const headers: Record<string, string> = { accept: "application/json", ...this.headers };
+    if (body !== undefined) headers["content-type"] = "application/json";
+    if (this.apiKey) headers.authorization = `Bearer ${this.apiKey}`;
+    let res: Response;
+    try {
+      res = await this.fetchImpl(this.baseUrl + path, {
+        method,
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+        signal: AbortSignal.timeout(this.timeoutMs),
+      });
+    } catch (err) {
+      const timeout = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
+      throw new ToolRouterError(
+        timeout ? `tool router timed out after ${this.timeoutMs} ms` : `tool router unreachable at ${this.baseUrl}: ${errText(err)}`,
+        0,
+        timeout ? "timeout" : "network",
+      );
+    }
+    if (res.status === 204) return undefined as T;
+    const text = await res.text();
+    let json: any;
+    try {
+      json = text ? JSON.parse(text) : undefined;
+    } catch {
+      json = undefined;
+    }
+    if (!res.ok) {
+      const e = json?.error;
+      throw new ToolRouterError(
+        e?.message ?? `HTTP ${res.status}${text ? `: ${text.slice(0, 200)}` : ""}`,
+        res.status,
+        e?.code ?? "http_error",
+        e?.request_id ?? res.headers.get("x-request-id") ?? undefined,
+        json?.usage,
+      );
+    }
+    return json as T;
+  }
+}
+
+export interface RouterSessionOptions {
+  metadata?: Record<string, string>;
+  ttlSeconds?: number;
+  /** Retries while the session's index is still building (409 `indexing`). Default 5. */
+  indexingRetries?: number;
+  /** Delay between those retries in ms. Default 200. */
+  retryDelayMs?: number;
+}
+
+/**
+ * One router session over a fixed tool set, created on first use. If the
+ * session has expired (404), it is created again once and the call retried.
+ */
+export class RouterSession {
+  private id?: Promise<string>;
+
+  constructor(
+    readonly client: ToolRouter,
+    readonly tools: Tool[],
+    private readonly opts: RouterSessionOptions = {},
+  ) {}
+
+  /** The session id, creating the session if needed. */
+  sessionId(): Promise<string> {
+    if (!this.id) {
+      const p = this.client
+        .createSession({ tools: this.tools, metadata: this.opts.metadata, ttl_seconds: this.opts.ttlSeconds })
+        .then((s) => s.session_id);
+      p.catch(() => {
+        if (this.id === p) this.id = undefined;
+      });
+      this.id = p;
+    }
+    return this.id;
+  }
+
+  route(req: RouteRequest): Promise<Decision> {
+    return this.withSession((id) => this.client.route(id, req));
+  }
+
+  shortlist(req: ShortlistRequest): Promise<Shortlist> {
+    return this.withSession((id) => this.client.shortlist(id, req));
+  }
+
+  /** Delete the server-side session. The next call creates a new one. */
+  async close(): Promise<void> {
+    const p = this.id;
+    this.id = undefined;
+    if (!p) return;
+    const id = await p.catch(() => undefined);
+    if (id) await this.client.deleteSession(id).catch(() => undefined);
+  }
+
+  private async withSession<T>(fn: (id: string) => Promise<T>): Promise<T> {
+    const retries = this.opts.indexingRetries ?? 5;
+    const delay = this.opts.retryDelayMs ?? 200;
+    let recreated = false;
+    for (let attempt = 0; ; attempt++) {
+      const id = await this.sessionId();
+      try {
+        return await fn(id);
+      } catch (err) {
+        if (!(err instanceof ToolRouterError)) throw err;
+        if (err.code === "not_found" && !recreated) {
+          recreated = true;
+          this.id = undefined;
+          continue;
+        }
+        if (err.code === "indexing" && attempt < retries) {
+          await sleep(delay);
+          continue;
+        }
+        throw err;
+      }
+    }
+  }
+}
+
+const enc = encodeURIComponent;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const errText = (e: unknown) => (e instanceof Error ? (e.cause instanceof Error ? e.cause.message : e.message) : String(e));

@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "toolrouter": {
+      "command": "npx",
+      "args": ["-y", "-p", "@tinyhumansai/toolrouter@^0.1.0", "toolrouter-mcp"],
+      "env": {
+        "TOOLROUTER_URL": "${TOOLROUTER_URL:-http://localhost:8080}",
+        "TOOLROUTER_API_KEY": "${TOOLROUTER_API_KEY:-}",
+        "TOOLROUTER_CONFIG": "${TOOLROUTER_CONFIG:-}",
+        "TOOLROUTER_EXECUTE": "${TOOLROUTER_EXECUTE:-reads}"
+      }
+    }
+  }
+}

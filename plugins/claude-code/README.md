@@ -1,0 +1,36 @@
+# toolrouter for Claude Code
+
+A Claude Code plugin that puts the tool router in front of your MCP servers.
+Claude gets three tools in place of every server's tool list:
+
+| Tool | What it does |
+|---|---|
+| `route_task` | One plain-words task → the router picks the tool and fills its arguments. Reads run at once; writes come back as a proposed call |
+| `find_tools` | Ranked tools for a query, with input schemas |
+| `call_tool` | Run any routed tool by name (a proposed write, or a tool from `find_tools`) |
+
+It also adds a `toolrouter` skill (how to phrase tasks and read answers) and a
+`/toolrouter:setup` command.
+
+## Install
+
+```
+/plugin marketplace add tinyhumansai/toolrouter
+/plugin install toolrouter@toolrouter
+```
+
+The MCP server runs `toolrouter-mcp` from the
+[`@tinyhumansai/toolrouter`](../../packages/toolrouter) npm package through
+`npx`, so Node 20+ is required.
+
+## Configure
+
+1. Point it at a router: export `TOOLROUTER_URL` (default
+   `http://localhost:8080`) and, if the router needs one, `TOOLROUTER_API_KEY`.
+2. List the MCP servers to route over in `.toolrouter.json` (project) or
+   `~/.config/toolrouter/config.json` (user), in `.mcp.json` format. `${VAR}`
+   is read from the environment. See
+   [the package README](../../packages/toolrouter/README.md#config).
+3. Optional: `TOOLROUTER_EXECUTE=reads|all|none` (default `reads`).
+
+Or run `/toolrouter:setup` and let Claude walk you through it.

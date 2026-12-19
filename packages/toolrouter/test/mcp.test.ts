@@ -1,0 +1,141 @@
+import { describe, expect, it } from "vitest";
+import { ToolRouter } from "../src/client.js";
+import { buildCatalog, expandEnv, toolName } from "../src/mcp/catalog.js";
+import { createGatewayServer, localNow } from "../src/mcp/server.js";
+import { clientFor, demoServer, fakeFetch, type Call } from "./fakes.js";
+
+const NOW = "2026-12-19T10:00:00+05:30";
+
+async function gateway(route: (c: Call) => object) {
+  const demo = await demoServer();
+  const catalog = await buildCatalog(
+    { mcpServers: { gh: { command: "unused" } }, tools: [{ name: "crm_find", description: "Find a CRM contact" }] },
+    async () => demo.client,
+  );
+  const f = fakeFetch((c) => {
+    if (c.path === "/v1/sessions") return { status: 201, body: { session_id: "ses_1" } };
+    if (c.path === "/v1/sessions/ses_1/route") return { body: { confidence: 0.9, backend: "decider", route_id: "rt", ...route(c) } };
+    if (c.path === "/v1/sessions/ses_1/shortlist")
+      return { body: { session_id: "ses_1", tools: [{ name: "gh_list_issues", description: "List open issues in a repository.", score: 1 }] } };
+  });
+  const server = createGatewayServer({ catalog, router: new ToolRouter({ baseUrl: "http://r", fetch: f.fetch }), now: () => NOW });
+  const client = await clientFor(server);
+  const call = async (name: string, args: object) => (await client.callTool({ name, arguments: args as Record<string, unknown> })) as any;
+  return { call, client, demo, f, catalog };
+}
+
+describe("catalog", () => {
+  it("names tools <server>_<tool> in the router charset and keeps read/write from annotations", async () => {
+    const demo = await demoServer();
+    const c = await buildCatalog({ mcpServers: { gh: { command: "x" } } }, async () => demo.client);
+    expect(c.tools.map((t) => [t.name, t.kind, t.integration])).toEqual([
+      ["gh_list_issues", "read", "gh"],
+      ["gh_create_issue", "write", "gh"],
+    ]);
+    expect(c.get("gh_create_issue")?.remoteName).toBe("create issue");
+    expect(toolName("my server", "a/b")).toBe("my_server_a_b");
+  });
+
+  it("records a server that fails to connect and keeps the others", async () => {
+    const c = await buildCatalog({ mcpServers: { bad: { command: "x" } }, tools: [{ name: "t", description: "d" }] }, async () => {
+      throw new Error("spawn ENOENT");
+    });
+    expect(c.failures).toEqual([{ server: "bad", error: "spawn ENOENT" }]);
+    expect(c.tools.map((t) => t.name)).toEqual(["t"]);
+  });
+
+  it("expands ${VAR} and ${VAR:-default}", () => {
+    expect(expandEnv({ a: ["${X}", "${Y:-d}"], b: 1 }, { X: "x" })).toEqual({ a: ["x", "d"], b: 1 });
+  });
+});
+
+describe("gateway server", () => {
+  it("offers route_task, find_tools and call_tool", async () => {
+    const { client } = await gateway(() => ({}));
+    expect((await client.listTools()).tools.map((t) => t.name)).toEqual(["route_task", "find_tools", "call_tool"]);
+  });
+
+  it("registers the catalog once and runs a routed read on its server", async () => {
+    const g = await gateway(() => ({ decision: "call", tool: "gh_list_issues", args: { repo: "a/b" }, kind: "read" }));
+    const r = await g.call("route_task", { task: "list issues in a/b" });
+    expect(r.isError).toBeFalsy();
+    expect(r.content.map((c: any) => c.text).join("\n")).toContain("list_issues ok");
+    expect(g.demo.calls).toEqual([{ name: "list_issues", args: { repo: "a/b" } }]);
+    const create = g.f.calls.find((c) => c.path === "/v1/sessions")!;
+    expect(create.body.tools.map((t: any) => t.name)).toEqual(["gh_list_issues", "gh_create_issue", "crm_find"]);
+    expect(g.f.calls.find((c) => c.path.endsWith("/route"))!.body).toMatchObject({ task: "list issues in a/b", now: NOW });
+  });
+
+  it("proposes a write instead of running it, and call_tool runs it", async () => {
+    const g = await gateway(() => ({ decision: "call", tool: "gh_create_issue", args: { repo: "a/b", title: "t" }, kind: "write" }));
+    const r = await g.call("route_task", { task: "open an issue" });
+    expect(r.content[0].text).toContain("Proposed call");
+    expect(g.demo.calls).toEqual([]);
+    const done = await g.call("call_tool", { name: "gh_create_issue", arguments: { repo: "a/b", title: "t" } });
+    expect(done.content[0].text).toBe("create issue ok");
+  });
+
+  it("does not run a config-only tool", async () => {
+    const g = await gateway(() => ({ decision: "call", tool: "crm_find", args: {}, kind: "read" }));
+    expect((await g.call("route_task", { task: "find ann" })).content[0].text).toContain("The host has to run this tool");
+    expect((await g.call("call_tool", { name: "crm_find" })).isError).toBe(true);
+  });
+
+  it("returns clarify and agent answers as text", async () => {
+    const c = await gateway(() => ({ decision: "clarify", tool: "gh_create_issue", missing: ["title"], question: "What title?" }));
+    expect((await c.call("route_task", { task: "open an issue" })).content[0].text).toContain("clarify: What title?");
+    const a = await gateway(() => ({ decision: "agent", tools: ["gh_list_issues"] }));
+    const text = (await a.call("route_task", { task: "triage everything" })).content[0].text;
+    expect(text).toContain("agent:");
+    expect(text).toContain('"repo"');
+  });
+
+  it("find_tools returns ranked tools with schemas", async () => {
+    const g = await gateway(() => ({}));
+    const out = JSON.parse((await g.call("find_tools", { query: "issues" })).content[0].text);
+    expect(out.tools[0]).toMatchObject({ name: "gh_list_issues", kind: "read", runnable: true, input_schema: { required: ["repo"] } });
+  });
+
+  it("explains an unreachable router as a tool error, not a crash", async () => {
+    const demo = await demoServer();
+    const catalog = await buildCatalog({ mcpServers: { gh: { command: "x" } } }, async () => demo.client);
+    const router = new ToolRouter({
+      baseUrl: "http://nowhere",
+      fetch: (async () => {
+        throw new TypeError("fetch failed");
+      }) as typeof fetch,
+    });
+    const client = await clientFor(createGatewayServer({ catalog, router }));
+    const r = (await client.callTool({ name: "route_task", arguments: { task: "x" } })) as any;
+    expect(r.isError).toBe(true);
+    expect(r.content[0].text).toContain("TOOLROUTER_URL");
+  });
+
+  it("says how to configure tools when there are none", async () => {
+    const client = await clientFor(createGatewayServer({ catalog: await buildCatalog({}), router: new ToolRouter({ baseUrl: "http://r" }) }));
+    const r = (await client.callTool({ name: "route_task", arguments: { task: "x" } })) as any;
+    expect(r.content[0].text).toContain(".toolrouter.json");
+  });
+});
+
+describe("localNow", () => {
+  it("formats RFC 3339 with an offset", () => {
+    expect(localNow(new Date())).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/);
+  });
+});
+
+describe("loadConfig", () => {
+  it("treats an empty TOOLROUTER_CONFIG as unset and finds the user config", async () => {
+    const { mkdtempSync, mkdirSync, writeFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const { tmpdir } = await import("node:os");
+    const { loadConfig } = await import("../src/mcp/catalog.js");
+    const home = mkdtempSync(join(tmpdir(), "toolrouter-test-"));
+    mkdirSync(join(home, "toolrouter"));
+    writeFileSync(join(home, "toolrouter", "config.json"), JSON.stringify({ execute: "none", tools: [{ name: "t", description: "${D}" }] }));
+    const { config, path } = loadConfig(undefined, { TOOLROUTER_CONFIG: "", XDG_CONFIG_HOME: home, D: "desc" });
+    expect(path).toBe(join(home, "toolrouter", "config.json"));
+    expect(config).toEqual({ execute: "none", tools: [{ name: "t", description: "desc" }] });
+    expect(() => loadConfig("/nope/missing.json", {})).toThrow("not found");
+  });
+});

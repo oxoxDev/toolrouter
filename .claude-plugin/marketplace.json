@@ -1,0 +1,14 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "toolrouter",
+  "description": "Tool router plugins from tinyhumans",
+  "owner": { "name": "tinyhumans" },
+  "plugins": [
+    {
+      "name": "toolrouter",
+      "description": "Route tasks to the right tool across all your MCP servers: one route_task call instead of hundreds of tool definitions in context.",
+      "source": "./plugins/claude-code",
+      "category": "productivity"
+    }
+  ]
+}
