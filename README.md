@@ -19,7 +19,7 @@ credentials and you run the tool.
 
 ```
 /plugin marketplace add tinyhumansai/toolrouter
-/plugin install toolrouter@toolrouter
+/plugin install toolrouter@tinyhumans
 ```
 
 ## TypeScript

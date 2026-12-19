@@ -16,7 +16,7 @@ It also adds a `toolrouter` skill (how to phrase tasks and read answers) and a
 
 ```
 /plugin marketplace add tinyhumansai/toolrouter
-/plugin install toolrouter@toolrouter
+/plugin install toolrouter@tinyhumans
 ```
 
 The MCP server runs `toolrouter-mcp` from the

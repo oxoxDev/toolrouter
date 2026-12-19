@@ -1,8 +1,10 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
-  "name": "toolrouter",
-  "description": "Tool router plugins from tinyhumans",
-  "owner": { "name": "tinyhumans" },
+  "name": "tinyhumans",
+  "description": "Claude Code plugins from tinyhumans",
+  "owner": {
+    "name": "tinyhumans"
+  },
   "plugins": [
     {
       "name": "toolrouter",
