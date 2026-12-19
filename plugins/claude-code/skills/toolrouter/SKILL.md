@@ -6,7 +6,9 @@ description: Use when the user asks for an action on one of their connected serv
 # Using the tool router
 
 The `toolrouter` MCP server stands in for the user's other MCP servers. Their
-tools are not in your context; the router picks one for you.
+tools are not in your context; the router picks one for you. `route_task`'s
+description, and a note at session start, name the services behind it. A
+service listed there is available even though none of its tools are loaded.
 
 ## One action → `route_task`
 

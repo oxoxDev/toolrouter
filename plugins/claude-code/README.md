@@ -9,8 +9,15 @@ Claude gets three tools in place of every server's tool list:
 | `find_tools` | Ranked tools for a query, with input schemas |
 | `call_tool` | Run any routed tool by name (a proposed write, or a tool from `find_tools`) |
 
-It also adds a `toolrouter` skill (how to phrase tasks and read answers) and a
-`/toolrouter:setup` command.
+It also adds:
+
+- `/toolrouter:takeover`: moves your Claude Code MCP servers behind the router,
+  so their tool definitions leave Claude's context (with a dry run and your
+  confirmation first; `/toolrouter:restore` undoes it);
+- a session-start hook that tells Claude which services sit behind the router,
+  so it reaches them through `route_task`;
+- a `toolrouter` skill (how to phrase tasks and read answers) and
+  `/toolrouter:setup`.
 
 ## Install
 
