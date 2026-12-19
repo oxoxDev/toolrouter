@@ -1,6 +1,6 @@
 {
   "name": "toolrouter",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Route tasks to the right tool across all your MCP servers. The tool router gateway puts three tools (route_task, find_tools, call_tool) in Claude's context in place of every server's tools, and picks and fills the right call for each task.",
   "author": { "name": "tinyhumans" },
   "homepage": "https://github.com/tinyhumansai/toolrouter",
