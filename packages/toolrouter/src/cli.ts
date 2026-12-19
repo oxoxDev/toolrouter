@@ -12,8 +12,9 @@
  *   toolrouter-mcp restore [name ...]     put moved servers back into Claude Code
  *
  * Environment:
- * - `TOOLROUTER_URL` (default Portal, https://portal.tinyhumans.ai/api/router) and `TOOLROUTER_API_KEY`
- *   (a Portal key, `ptl_…`): the router.
+ * - `TOOLROUTER_URL` (default https://toolrouter.tinyhumans.ai/api) and `TOOLROUTER_API_KEY` (a `trk_…`
+ *   key from https://toolrouter.tinyhumans.ai/dashboard): the router. Portal
+ *   (https://portal.tinyhumans.ai, `ptl_…` keys) and a self-hosted router work too.
  * - `TOOLROUTER_CONFIG`: one config file instead of `~/.config/toolrouter/config.json` + `./.toolrouter.json`.
  * - `TOOLROUTER_EXECUTE`: `reads` (default), `all` or `none`; overrides the config's `execute`.
  */
@@ -44,7 +45,8 @@ switch (cmd) {
   case "-h":
     console.log(
       "toolrouter-mcp [config.json] | status | takeover [--yes] [--with-oauth] [--only a,b] [--include a,b] [--project dir] | login <server> | restore [name ...]\n" +
-        "Env: TOOLROUTER_URL, TOOLROUTER_API_KEY, TOOLROUTER_CONFIG, TOOLROUTER_EXECUTE=reads|all|none",
+        "Env: TOOLROUTER_URL (default https://toolrouter.tinyhumans.ai/api), TOOLROUTER_API_KEY (trk_… from https://toolrouter.tinyhumans.ai/dashboard),\n" +
+        "     TOOLROUTER_CONFIG, TOOLROUTER_EXECUTE=reads|all|none",
     );
     break;
   case "status":

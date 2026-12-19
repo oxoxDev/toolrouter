@@ -3,13 +3,14 @@
 TypeScript SDK for the tool router: send a task and your tools, get back the
 one tool call that does it.
 
-It talks to [Portal](https://portal.tinyhumans.ai) by default, the hosted
-router: create an API key (`ptl_…`) there and fund the account. Routing calls
-are billed per call, and a `degraded` answer is never charged. A self-hosted
-router server works too (see [Servers](#servers)).
+It talks to the hosted router at
+[toolrouter.tinyhumans.ai](https://toolrouter.tinyhumans.ai) by default: sign
+in at [the dashboard](https://toolrouter.tinyhumans.ai/dashboard) and create
+an API key (`trk_…`). A self-hosted router server works too, and so does
+[Portal](https://portal.tinyhumans.ai) (see [Servers](#servers)).
 
-- **`ToolRouter`**: typed client for the router API (sessions, tools, route;
-  plus shortlist and route records on a self-hosted router).
+- **`ToolRouter`**: typed client for the router API (sessions, tools, route,
+  shortlist and route records; Portal has no shortlist or route records).
 - **`RouterSession`**: one session over a fixed tool set, created on first use,
   recreated when it expires, retried while its index builds.
 - **`doTask`**: the direct-call shim. Give your harness one `do_task` tool in
@@ -32,8 +33,8 @@ pnpm add @tinyhumansai/toolrouter   # or npm i / yarn add
 import { ToolRouter } from "@tinyhumansai/toolrouter";
 
 const router = new ToolRouter({
-  // default: TOOLROUTER_URL, else Portal (https://portal.tinyhumans.ai/api/router)
-  apiKey: process.env.TOOLROUTER_API_KEY, // a Portal key, ptl_…; sent as a bearer token
+  // default: TOOLROUTER_URL, else https://toolrouter.tinyhumans.ai/api
+  apiKey: process.env.TOOLROUTER_API_KEY, // a trk_… key from the dashboard; sent as a bearer token
 });
 
 const { session_id } = await router.createSession({
@@ -69,15 +70,20 @@ a few times, and recreates an expired session once.
 
 | Server | `baseUrl` | Key | Shortlist |
 |---|---|---|---|
-| Portal (default) | `https://portal.tinyhumans.ai/api/router` | Portal API key, `ptl_…` | no |
+| toolrouter.tinyhumans.ai (default) | `https://toolrouter.tinyhumans.ai/api` | API key from [the dashboard](https://toolrouter.tinyhumans.ai/dashboard), `trk_…` | yes |
 | Self-hosted router server | `http://host:8080` (becomes `…/v1`) | its service token, if set | yes |
+| Portal | `https://portal.tinyhumans.ai/api/router` | Portal API key, `ptl_…` (billed per call) | no |
 
-A bare origin gets `/api/router` on `*.tinyhumans.ai` and `/v1` anywhere
-else. `shortlist()` and `getRoute()` exist only on the router server;
-`router.hasShortlist` says which you have (override with `shortlist: true|false`).
+A bare origin gets `/api` on `toolrouter.tinyhumans.ai`, `/api/router` on any
+other `*.tinyhumans.ai` (Portal), and `/v1` anywhere else. A `trk_…` key's
+requests run as the key's account (`X-Tenant-ID` is ignored). `shortlist()` and
+`getRoute()` exist on the router server and toolrouter.tinyhumans.ai, not on
+Portal; `router.hasShortlist` says which you have (override with
+`shortlist: true|false`).
 
 On Portal, `usage` is what the call was charged (`charged_micros`, in
-micro-USDC) rather than the model cost.
+micro-USDC) rather than the model cost, and a `degraded` answer is never
+charged.
 
 ## Direct-call shim
 
@@ -113,12 +119,12 @@ exposes:
 | `call_tool` | Run any catalog tool by name |
 
 ```sh
-TOOLROUTER_API_KEY=ptl_… npx -y -p @tinyhumansai/toolrouter toolrouter-mcp
+TOOLROUTER_API_KEY=trk_… npx -y -p @tinyhumansai/toolrouter toolrouter-mcp
 ```
 
 `find_tools` uses the router's shortlist where the server has one, and a
-local BM25 ranking otherwise (Portal), which is free. Only `route_task` (and
-registering tools on the first one) is billed.
+local BM25 ranking otherwise (Portal), which is free. On Portal only
+`route_task` (and registering tools on the first one) is billed.
 
 ### Config
 

@@ -17,32 +17,45 @@ import type {
   Usage,
 } from "./types.js";
 
-/** Portal, the hosted router: accounts, API keys (`ptl_…`) and billing in front of the router. */
-export const DEFAULT_BASE_URL = "https://portal.tinyhumans.ai/api/router";
+/**
+ * The hosted router at toolrouter.tinyhumans.ai: its `/api` is the router server's `/v1` (shortlist and
+ * route records included). API keys (`trk_…`) come from https://toolrouter.tinyhumans.ai/dashboard.
+ */
+export const DEFAULT_BASE_URL = "https://toolrouter.tinyhumans.ai/api";
 
 /**
- * The API root for a URL. A URL with a path is used as given (`https://portal.tinyhumans.ai/api/router`,
- * `http://localhost:8080/v1`). A bare origin gets Portal's `/api/router` on `*.tinyhumans.ai`, and the
- * router server's own `/v1` anywhere else (a self-hosted `routerd`).
+ * The API root for a URL. A URL with a path is used as given (`https://toolrouter.tinyhumans.ai/api`,
+ * `http://localhost:8080/v1`). A bare origin gets `/api` on `toolrouter.tinyhumans.ai`, Portal's
+ * `/api/router` on any other `*.tinyhumans.ai` (`portal.tinyhumans.ai`), and the router server's own
+ * `/v1` anywhere else (a self-hosted `routerd`).
  */
 export function resolveBaseUrl(url: string): string {
   const u = new URL(url);
   let path = u.pathname.replace(/\/+$/, "");
-  if (!path) path = /(^|\.)tinyhumans\.ai$/.test(u.hostname) ? "/api/router" : "/v1";
+  if (!path) {
+    if (u.hostname === "toolrouter.tinyhumans.ai") path = "/api";
+    else if (/(^|\.)tinyhumans\.ai$/.test(u.hostname)) path = "/api/router";
+    else path = "/v1";
+  }
   return u.origin + path;
 }
 
 export interface ToolRouterOptions {
   /**
-   * API root (see `resolveBaseUrl`). Default `TOOLROUTER_URL`, else Portal:
-   * `https://portal.tinyhumans.ai/api/router`. A self-hosted router is `http://host:8080` (or `…/v1`).
+   * API root (see `resolveBaseUrl`). Default `TOOLROUTER_URL`, else the hosted router:
+   * `https://toolrouter.tinyhumans.ai/api`. A self-hosted router is `http://host:8080` (or `…/v1`);
+   * Portal, still supported, is `https://portal.tinyhumans.ai` (or `…/api/router`).
    */
   baseUrl?: string;
-  /** Sent as `Authorization: Bearer …`: a Portal API key (`ptl_…`) or a router service token. Default `TOOLROUTER_API_KEY`. */
+  /**
+   * Sent as `Authorization: Bearer …`: a toolrouter.tinyhumans.ai API key (`trk_…`, from
+   * https://toolrouter.tinyhumans.ai/dashboard), a Portal key (`ptl_…`) or a router service token.
+   * Default `TOOLROUTER_API_KEY`.
+   */
   apiKey?: string;
   /**
    * Whether the server has `POST …/sessions/{id}/shortlist` and `GET …/routes/{id}`. The router server
-   * does; Portal does not. Default: false for an `/api/router` root, true otherwise.
+   * (self-hosted or toolrouter.tinyhumans.ai) does; Portal does not. Default: false for an `/api/router` root, true otherwise.
    */
   shortlist?: boolean;
   /** Extra headers on every request. */

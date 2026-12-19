@@ -20,7 +20,7 @@ import type { Scope } from "../types.js";
 import type { Catalog } from "./catalog.js";
 import { rankTools } from "./rank.js";
 
-export const VERSION = "0.3.2";
+export const VERSION = "0.4.0";
 
 export interface GatewayOptions {
   /** The catalog, or a promise of it (built in the background while the client connects). */
@@ -148,7 +148,7 @@ export function createGatewayServer(opts: GatewayOptions): Server {
           if (!query) return text("find_tools needs a query.", true);
           if (!cat.tools.length) return text(noTools(cat), true);
           const k = Math.min(25, Math.max(1, Number(args.k) || 8));
-          // The router's shortlist where the server has one; local BM25 otherwise (Portal), which costs nothing.
+          // The router's shortlist where the server has one; local BM25 otherwise (Portal has none), which costs nothing.
           const names = opts.router.hasShortlist
             ? (await (await getSession())!.shortlist({ task: query, k, scope: opts.scope })).tools.map((t) => t.name)
             : rankTools(cat.tools, query, k).map((r) => r.tool.name);
@@ -229,7 +229,7 @@ function errorText(err: unknown, router: ToolRouter): string {
   if (err instanceof ToolRouterError) {
     if (err.code === "network" || err.code === "timeout")
       return `${err.message}. Is the router running? Set TOOLROUTER_URL (now ${router.baseUrl}).`;
-    if (err.code === "unauthorized") return "The tool router rejected the API key: set TOOLROUTER_API_KEY (a Portal key starts with ptl_).";
+    if (err.code === "unauthorized") return "The tool router rejected the API key: set TOOLROUTER_API_KEY to a trk_… key from https://toolrouter.tinyhumans.ai/dashboard (or a ptl_… key if TOOLROUTER_URL is Portal).";
     if (err.code === "insufficient_balance") return "The router account's balance is too low for a routing call: top it up in Portal (https://portal.tinyhumans.ai).";
     if (err.code === "account_frozen" || err.code === "kyc_required") return `The router account cannot make billed calls (${err.code}): see Portal (https://portal.tinyhumans.ai).`;
     if (err.status === 429 || err.code === "router_unavailable") return `The tool router is busy or unavailable (${err.code}); try again shortly.`;

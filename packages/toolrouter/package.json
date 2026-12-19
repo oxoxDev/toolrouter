@@ -1,6 +1,6 @@
 {
   "name": "@tinyhumansai/toolrouter",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "description": "TypeScript client, direct-call shim and MCP gateway for the tool router: send a task, get back the one tool call that does it.",
   "license": "MIT",
   "type": "module",

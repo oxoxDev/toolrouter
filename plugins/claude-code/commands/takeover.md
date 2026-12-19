@@ -9,7 +9,7 @@ runs the servers. `/toolrouter:restore` undoes it.
 1. **Plan (changes nothing).** Run:
 
    ```sh
-   npx --prefix "$HOME" -y -p @tinyhumansai/toolrouter@^0.3.0 toolrouter-mcp takeover --with-oauth --project "$PWD"
+   npx --prefix "$HOME" -y -p @tinyhumansai/toolrouter@^0.4.0 toolrouter-mcp takeover --with-oauth --project "$PWD"
    ```
 
    Each server is marked `move` or `keep`, with a note. Explain it briefly:
@@ -31,12 +31,13 @@ runs the servers. `/toolrouter:restore` undoes it.
    servers from Claude Code with `claude mcp remove`.
 
 4. **Sign in.** For each server the output lists under "Sign in to these
-   once", run `npx --prefix "$HOME" -y -p @tinyhumansai/toolrouter@^0.3.0 toolrouter-mcp login <name>`
+   once", run `npx --prefix "$HOME" -y -p @tinyhumansai/toolrouter@^0.4.0 toolrouter-mcp login <name>`
    in the background. It prints a sign-in URL (and tries to open a browser):
    give the URL to the user and wait for it to finish. One at a time: they
    share a loopback port.
 
-5. **Check.** `TOOLROUTER_API_KEY` must be set for Portal (never print it).
+5. **Check.** `TOOLROUTER_API_KEY` must be set (a `trk_…` key from
+   https://toolrouter.tinyhumans.ai/dashboard; never print it).
    Run `… toolrouter-mcp status`, then tell the user to restart Claude Code.
 
 $ARGUMENTS

@@ -1,6 +1,7 @@
 /**
- * Wire types of the tool router's HTTP API: Portal's `/api/router` and the
- * router server's `/v1`, which share their shapes. Field names are the
+ * Wire types of the tool router's HTTP API: the router server's `/v1` (served
+ * at https://toolrouter.tinyhumans.ai/api) and Portal's `/api/router`, which
+ * share their shapes. Field names are the
  * server's JSON names (snake_case), so a value can go to or come from the API
  * without mapping.
  */

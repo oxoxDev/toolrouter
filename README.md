@@ -2,8 +2,11 @@
 
 SDKs and plugins that put the tool router into agents and frameworks.
 
-The hosted router is [Portal](https://portal.tinyhumans.ai) (`/api/router`,
-API keys `ptl_…`, billed per call); a self-hosted router server works too.
+The hosted router is at [toolrouter.tinyhumans.ai](https://toolrouter.tinyhumans.ai)
+(`https://toolrouter.tinyhumans.ai/api`): sign in at
+[the dashboard](https://toolrouter.tinyhumans.ai/dashboard) and create an API
+key (`trk_…`). A self-hosted router server works too, and so does
+[Portal](https://portal.tinyhumans.ai) (`/api/router`, `ptl_…` keys).
 
 Send the router a task and your tools; it returns the one tool call that does
 the task (tool, arguments, confidence), a question when a required value is
@@ -31,7 +34,7 @@ pnpm add @tinyhumansai/toolrouter
 ```ts
 import { RouterSession, ToolRouter, doTask } from "@tinyhumansai/toolrouter";
 
-// Portal by default: TOOLROUTER_API_KEY=ptl_… from https://portal.tinyhumans.ai
+// toolrouter.tinyhumans.ai by default: TOOLROUTER_API_KEY=trk_… from https://toolrouter.tinyhumans.ai/dashboard
 const session = new RouterSession(new ToolRouter(), tools);
 const outcome = await doTask("email bob@acme.com that the deck is ready", { session, execute: runTool });
 ```
@@ -49,5 +52,6 @@ servers run in memory.
 
 ## Status
 
-Early (0.x). The API follows Portal's `/api/router` and the router server's
-`/v1` sessions API, and may change with them.
+Early (0.x). The API follows the router server's `/v1` sessions API (served
+at toolrouter.tinyhumans.ai's `/api`) and Portal's `/api/router`, and may
+change with them.

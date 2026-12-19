@@ -6,20 +6,43 @@ import { createGatewayServer } from "../src/mcp/server.js";
 import { clientFor, demoServer, fakeFetch } from "./fakes.js";
 
 describe("resolveBaseUrl", () => {
-  it("keeps a path, and gives a bare origin Portal's or the router server's root", () => {
+  it("keeps a path, and gives a bare origin the hosted router's, Portal's or the router server's root", () => {
+    expect(resolveBaseUrl("https://toolrouter.tinyhumans.ai")).toBe("https://toolrouter.tinyhumans.ai/api");
+    expect(resolveBaseUrl("https://toolrouter.tinyhumans.ai/")).toBe("https://toolrouter.tinyhumans.ai/api");
+    expect(resolveBaseUrl("https://toolrouter.tinyhumans.ai/api/")).toBe("https://toolrouter.tinyhumans.ai/api");
     expect(resolveBaseUrl("https://portal.tinyhumans.ai")).toBe("https://portal.tinyhumans.ai/api/router");
+    expect(resolveBaseUrl("https://staging.tinyhumans.ai")).toBe("https://staging.tinyhumans.ai/api/router");
     expect(resolveBaseUrl("https://portal.tinyhumans.ai/api/router/")).toBe("https://portal.tinyhumans.ai/api/router");
     expect(resolveBaseUrl("http://localhost:8080")).toBe("http://localhost:8080/v1");
     expect(resolveBaseUrl("http://localhost:8080/v1")).toBe("http://localhost:8080/v1");
     expect(resolveBaseUrl("https://eviltinyhumans.ai")).toBe("https://eviltinyhumans.ai/v1");
   });
 
-  it("defaults to Portal, which has no shortlist", () => {
+  it("defaults to toolrouter.tinyhumans.ai, which has a shortlist; Portal has none", () => {
     const r = new ToolRouter({ baseUrl: undefined });
-    expect(DEFAULT_BASE_URL).toBe("https://portal.tinyhumans.ai/api/router");
-    expect(new ToolRouter({ baseUrl: DEFAULT_BASE_URL }).hasShortlist).toBe(false);
+    expect(DEFAULT_BASE_URL).toBe("https://toolrouter.tinyhumans.ai/api");
+    expect(new ToolRouter({ baseUrl: DEFAULT_BASE_URL }).hasShortlist).toBe(true);
+    expect(new ToolRouter({ baseUrl: "https://toolrouter.tinyhumans.ai" }).hasShortlist).toBe(true);
+    expect(new ToolRouter({ baseUrl: "https://portal.tinyhumans.ai" }).hasShortlist).toBe(false);
     expect(new ToolRouter({ baseUrl: "http://localhost:8080" }).hasShortlist).toBe(true);
     expect(r.baseUrl).toBe(process.env.TOOLROUTER_URL ? resolveBaseUrl(process.env.TOOLROUTER_URL) : DEFAULT_BASE_URL);
+  });
+});
+
+describe("toolrouter.tinyhumans.ai", () => {
+  it("calls /api paths with the trk_ key as a bearer token, and has shortlist and route records", async () => {
+    const f = fakeFetch((c) => {
+      if (c.path === "/api/sessions") return { status: 201, body: { session_id: "ses_1" } };
+      if (c.path === "/api/sessions/ses_1/shortlist") return { status: 200, body: { tools: [] } };
+      if (c.path === "/api/routes/rt_1") return { status: 200, body: { route_id: "rt_1" } };
+      return undefined;
+    });
+    const router = new ToolRouter({ baseUrl: "https://toolrouter.tinyhumans.ai", apiKey: "trk_test", fetch: f.fetch });
+    await router.createSession({ tools: [] });
+    await router.shortlist("ses_1", { task: "x" });
+    await router.getRoute("rt_1");
+    expect(f.calls.map((c) => c.path)).toEqual(["/api/sessions", "/api/sessions/ses_1/shortlist", "/api/routes/rt_1"]);
+    expect(f.calls[0]!.headers.authorization).toBe("Bearer trk_test");
   });
 });
 

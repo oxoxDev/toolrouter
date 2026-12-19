@@ -7,11 +7,11 @@
         "${HOME:-.}",
         "-y",
         "-p",
-        "@tinyhumansai/toolrouter@^0.3.0",
+        "@tinyhumansai/toolrouter@^0.4.0",
         "toolrouter-mcp"
       ],
       "env": {
-        "TOOLROUTER_URL": "${TOOLROUTER_URL:-https://portal.tinyhumans.ai/api/router}",
+        "TOOLROUTER_URL": "${TOOLROUTER_URL:-https://toolrouter.tinyhumans.ai/api}",
         "TOOLROUTER_API_KEY": "${TOOLROUTER_API_KEY:-}",
         "TOOLROUTER_CONFIG": "${TOOLROUTER_CONFIG:-}",
         "TOOLROUTER_EXECUTE": "${TOOLROUTER_EXECUTE:-reads}"

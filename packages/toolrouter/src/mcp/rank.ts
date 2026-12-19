@@ -1,6 +1,7 @@
 /**
  * Local BM25 over tool names and descriptions, for `find_tools` when the
- * server has no shortlist endpoint (Portal). No network, no model.
+ * server has no shortlist endpoint (Portal; the router server and
+ * toolrouter.tinyhumans.ai have one). No network, no model.
  */
 import type { Tool } from "../types.js";
 

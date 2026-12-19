@@ -5,11 +5,13 @@ description: Set up the tool router gateway (router URL, API key, and which MCP 
 Help the user set up the toolrouter plugin. Work through these steps, checking
 each before moving on, and change nothing without saying what you will write.
 
-1. **Router.** The gateway uses Portal, the hosted router
-   (`https://portal.tinyhumans.ai/api/router`), unless `TOOLROUTER_URL` names
-   another (a self-hosted router, e.g. `http://localhost:8080`). It needs
-   `TOOLROUTER_API_KEY`: a Portal API key (`ptl_…`, created in Portal under API
-   keys), and a funded Portal account, since routing calls are billed. Check
+1. **Router.** The gateway uses the hosted router
+   (`https://toolrouter.tinyhumans.ai/api`), unless `TOOLROUTER_URL` names
+   another (a self-hosted router, e.g. `http://localhost:8080`, or Portal,
+   `https://portal.tinyhumans.ai`). It needs `TOOLROUTER_API_KEY`: an API key
+   (`trk_…`) the user creates after signing in at
+   https://toolrouter.tinyhumans.ai/dashboard (for Portal, a funded Portal
+   account's `ptl_…` key instead). Check
    whether the variables are set in the environment Claude Code was started in
    (never print the key's value). If not, tell the user what to export in their
    shell profile, then restart Claude Code.
