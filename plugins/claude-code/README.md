@@ -25,8 +25,10 @@ The MCP server runs `toolrouter-mcp` from the
 
 ## Configure
 
-1. Point it at a router: export `TOOLROUTER_URL` (default
-   `http://localhost:8080`) and, if the router needs one, `TOOLROUTER_API_KEY`.
+1. Create an API key in [Portal](https://portal.tinyhumans.ai) (`ptl_…`), fund
+   the account, and export it as `TOOLROUTER_API_KEY` in the shell you start
+   Claude Code from. For a self-hosted router, also set `TOOLROUTER_URL`
+   (e.g. `http://localhost:8080`).
 2. List the MCP servers to route over in `.toolrouter.json` (project) or
    `~/.config/toolrouter/config.json` (user), in `.mcp.json` format. `${VAR}`
    is read from the environment. See

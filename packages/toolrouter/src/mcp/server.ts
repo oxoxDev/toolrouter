@@ -18,8 +18,9 @@ import { RouterSession, ToolRouter, ToolRouterError } from "../client.js";
 import { act, type ExecutePolicy, type TaskOutcome } from "../shim.js";
 import type { Scope } from "../types.js";
 import type { Catalog } from "./catalog.js";
+import { rankTools } from "./rank.js";
 
-export const VERSION = "0.1.1";
+export const VERSION = "0.2.0";
 
 export interface GatewayOptions {
   /** The catalog, or a promise of it (built in the background while the client connects). */
@@ -121,13 +122,15 @@ export function createGatewayServer(opts: GatewayOptions): Server {
         case "find_tools": {
           const query = str(args.query);
           if (!query) return text("find_tools needs a query.", true);
-          const s = await getSession();
-          if (!s) return text(noTools(cat), true);
+          if (!cat.tools.length) return text(noTools(cat), true);
           const k = Math.min(25, Math.max(1, Number(args.k) || 8));
-          const list = await s.shortlist({ task: query, k, scope: opts.scope });
-          const tools = list.tools.map((t) => {
-            const e = cat.get(t.name);
-            return { name: t.name, description: t.description, kind: e?.tool.kind, runnable: !!e?.client, input_schema: e?.tool.parameters };
+          // The router's shortlist where the server has one; local BM25 otherwise (Portal), which costs nothing.
+          const names = opts.router.hasShortlist
+            ? (await (await getSession())!.shortlist({ task: query, k, scope: opts.scope })).tools.map((t) => t.name)
+            : rankTools(cat.tools, query, k).map((r) => r.tool.name);
+          const tools = names.map((name) => {
+            const e = cat.get(name);
+            return { name, description: e?.tool.description, kind: e?.tool.kind, runnable: !!e?.client, input_schema: e?.tool.parameters };
           });
           return text(JSON.stringify({ tools }, null, 2));
         }
@@ -202,7 +205,10 @@ function errorText(err: unknown, router: ToolRouter): string {
   if (err instanceof ToolRouterError) {
     if (err.code === "network" || err.code === "timeout")
       return `${err.message}. Is the router running? Set TOOLROUTER_URL (now ${router.baseUrl}).`;
-    if (err.code === "unauthorized") return "The tool router rejected the API key: set TOOLROUTER_API_KEY.";
+    if (err.code === "unauthorized") return "The tool router rejected the API key: set TOOLROUTER_API_KEY (a Portal key starts with ptl_).";
+    if (err.code === "insufficient_balance") return "The router account's balance is too low for a routing call: top it up in Portal (https://portal.tinyhumans.ai).";
+    if (err.code === "account_frozen" || err.code === "kyc_required") return `The router account cannot make billed calls (${err.code}): see Portal (https://portal.tinyhumans.ai).`;
+    if (err.status === 429 || err.code === "router_unavailable") return `The tool router is busy or unavailable (${err.code}); try again shortly.`;
     return `Tool router error (${err.status} ${err.code}): ${err.message}`;
   }
   return err instanceof Error ? err.message : String(err);

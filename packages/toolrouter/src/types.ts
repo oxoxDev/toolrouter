@@ -1,5 +1,6 @@
 /**
- * Wire types of the tool router's HTTP API (`/v1`). Field names are the
+ * Wire types of the tool router's HTTP API: Portal's `/api/router` and the
+ * router server's `/v1`, which share their shapes. Field names are the
  * server's JSON names (snake_case), so a value can go to or come from the API
  * without mapping.
  */
@@ -34,7 +35,7 @@ export interface Scope {
 export interface RouteOptions {
   /** Shortlist size the router decides over. */
   k?: number;
-  /** Routing backend (`v7`, `decider`). The server picks when absent. */
+  /** A server-defined routing backend name. The server picks when absent. */
   backend?: string;
   /** Include the router's trace in the answer. */
   explain?: boolean;
@@ -64,14 +65,21 @@ export interface UsageCall {
   cost_source?: string;
 }
 
-/** What a request spent on models. Every `/v1` body carries one, errors included. */
+/**
+ * What a request spent. Every body carries one, errors included. The router server reports model
+ * cost (`cost_usd`, `calls`); Portal reports what it charged the account (`charged_micros`, in
+ * micro-USDC) instead.
+ */
 export interface Usage {
   input_tokens: number;
   output_tokens: number;
   total_tokens: number;
-  cost_usd: number;
+  /** Router server: model cost in USD. */
+  cost_usd?: number;
   unpriced?: string[];
-  calls: UsageCall[];
+  calls?: UsageCall[];
+  /** Portal: what this call was charged, in micro-USDC. */
+  charged_micros?: number;
 }
 
 /**

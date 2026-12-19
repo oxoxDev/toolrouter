@@ -17,13 +17,34 @@ import type {
   Usage,
 } from "./types.js";
 
-export const DEFAULT_BASE_URL = "http://localhost:8080";
+/** Portal, the hosted router: accounts, API keys (`ptl_…`) and billing in front of the router. */
+export const DEFAULT_BASE_URL = "https://portal.tinyhumans.ai/api/router";
+
+/**
+ * The API root for a URL. A URL with a path is used as given (`https://portal.tinyhumans.ai/api/router`,
+ * `http://localhost:8080/v1`). A bare origin gets Portal's `/api/router` on `*.tinyhumans.ai`, and the
+ * router server's own `/v1` anywhere else (a self-hosted `routerd`).
+ */
+export function resolveBaseUrl(url: string): string {
+  const u = new URL(url);
+  let path = u.pathname.replace(/\/+$/, "");
+  if (!path) path = /(^|\.)tinyhumans\.ai$/.test(u.hostname) ? "/api/router" : "/v1";
+  return u.origin + path;
+}
 
 export interface ToolRouterOptions {
-  /** Server root, e.g. `https://router.example.com`. Default `TOOLROUTER_URL` or `http://localhost:8080`. */
+  /**
+   * API root (see `resolveBaseUrl`). Default `TOOLROUTER_URL`, else Portal:
+   * `https://portal.tinyhumans.ai/api/router`. A self-hosted router is `http://host:8080` (or `…/v1`).
+   */
   baseUrl?: string;
-  /** Sent as `Authorization: Bearer …`. Default `TOOLROUTER_API_KEY`. */
+  /** Sent as `Authorization: Bearer …`: a Portal API key (`ptl_…`) or a router service token. Default `TOOLROUTER_API_KEY`. */
   apiKey?: string;
+  /**
+   * Whether the server has `POST …/sessions/{id}/shortlist` and `GET …/routes/{id}`. The router server
+   * does; Portal does not. Default: false for an `/api/router` root, true otherwise.
+   */
+  shortlist?: boolean;
   /** Extra headers on every request. */
   headers?: Record<string, string>;
   /** Per-request timeout in ms (default 30 000). */
@@ -39,10 +60,16 @@ export class ToolRouterError extends Error {
     message: string,
     /** HTTP status; 0 for a network error or timeout. */
     readonly status: number,
-    /** Server error code: `invalid_request`, `unauthorized`, `not_found`, `indexing`, `no_tools_in_scope`, … */
+    /**
+     * Server error code: `invalid_request`, `unauthorized`, `not_found`, `indexing`, `no_tools_in_scope`;
+     * on Portal also `insufficient_balance`, `account_frozen`, `kyc_required`, `rate_limited`, `busy`,
+     * `router_unavailable`; `network` / `timeout` for transport failures.
+     */
     readonly code: string,
     readonly requestId?: string,
     readonly usage?: Usage,
+    /** Seconds from a `Retry-After` header (429, 503). */
+    readonly retryAfter?: number,
   ) {
     super(message);
   }
@@ -50,6 +77,8 @@ export class ToolRouterError extends Error {
 
 export class ToolRouter {
   readonly baseUrl: string;
+  /** Whether `shortlist` and `getRoute` exist on this server (see `ToolRouterOptions.shortlist`). */
+  readonly hasShortlist: boolean;
   private readonly apiKey?: string;
   private readonly headers: Record<string, string>;
   private readonly timeoutMs: number;
@@ -57,7 +86,8 @@ export class ToolRouter {
 
   constructor(opts: ToolRouterOptions = {}) {
     const env = typeof process === "undefined" ? {} : process.env;
-    this.baseUrl = (opts.baseUrl ?? env.TOOLROUTER_URL ?? DEFAULT_BASE_URL).replace(/\/+$/, "");
+    this.baseUrl = resolveBaseUrl(opts.baseUrl || env.TOOLROUTER_URL || DEFAULT_BASE_URL);
+    this.hasShortlist = opts.shortlist ?? !this.baseUrl.endsWith("/api/router");
     this.apiKey = opts.apiKey ?? (env.TOOLROUTER_API_KEY || undefined);
     this.headers = opts.headers ?? {};
     this.timeoutMs = opts.timeoutMs ?? 30_000;
@@ -66,39 +96,39 @@ export class ToolRouter {
 
   /** Register a tool set. Identical tools are cached server-side and shared across sessions. */
   createSession(req: CreateSessionRequest): Promise<SessionCreated> {
-    return this.request("POST", "/v1/sessions", req);
+    return this.request("POST", "/sessions", req);
   }
 
   getSession(id: string): Promise<SessionInfo> {
-    return this.request("GET", `/v1/sessions/${enc(id)}`);
+    return this.request("GET", `/sessions/${enc(id)}`);
   }
 
   async deleteSession(id: string): Promise<void> {
-    await this.request("DELETE", `/v1/sessions/${enc(id)}`);
+    await this.request("DELETE", `/sessions/${enc(id)}`);
   }
 
   /** Add tools to a session, replacing any with the same name. */
   addTools(id: string, tools: Tool[]): Promise<SessionCreated> {
-    return this.request("POST", `/v1/sessions/${enc(id)}/tools`, { tools });
+    return this.request("POST", `/sessions/${enc(id)}/tools`, { tools });
   }
 
   listTools(id: string): Promise<SessionTools> {
-    return this.request("GET", `/v1/sessions/${enc(id)}/tools`);
+    return this.request("GET", `/sessions/${enc(id)}/tools`);
   }
 
-  /** Rank the session's tools for a task (BM25 + embeddings). No model picks. */
+  /** Rank the session's tools for a task (BM25 + embeddings). No model picks. Not on Portal (see `hasShortlist`). */
   shortlist(id: string, req: ShortlistRequest): Promise<Shortlist> {
-    return this.request("POST", `/v1/sessions/${enc(id)}/shortlist`, req);
+    return this.request("POST", `/sessions/${enc(id)}/shortlist`, req);
   }
 
   /** Turn a task into a `call`, `clarify` or `agent` decision. */
   route(id: string, req: RouteRequest): Promise<Decision> {
-    return this.request("POST", `/v1/sessions/${enc(id)}/route`, req);
+    return this.request("POST", `/sessions/${enc(id)}/route`, req);
   }
 
-  /** The audit record of a past route. */
+  /** The audit record of a past route. Not on Portal. */
   getRoute(routeId: string): Promise<RouteRecord> {
-    return this.request("GET", `/v1/routes/${enc(routeId)}`);
+    return this.request("GET", `/routes/${enc(routeId)}`);
   }
 
   private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -131,12 +161,14 @@ export class ToolRouter {
     }
     if (!res.ok) {
       const e = json?.error;
+      const retry = Number(res.headers.get("retry-after"));
       throw new ToolRouterError(
         e?.message ?? `HTTP ${res.status}${text ? `: ${text.slice(0, 200)}` : ""}`,
         res.status,
         e?.code ?? "http_error",
         e?.request_id ?? res.headers.get("x-request-id") ?? undefined,
         json?.usage,
+        Number.isFinite(retry) && retry >= 0 ? retry : undefined,
       );
     }
     return json as T;
@@ -150,6 +182,8 @@ export interface RouterSessionOptions {
   indexingRetries?: number;
   /** Delay between those retries in ms. Default 200. */
   retryDelayMs?: number;
+  /** Retries of a 429 (`busy`, `rate_limited`) or 503, after `Retry-After` (at most 5 s). Default 2. */
+  busyRetries?: number;
 }
 
 /**
@@ -200,6 +234,7 @@ export class RouterSession {
     const retries = this.opts.indexingRetries ?? 5;
     const delay = this.opts.retryDelayMs ?? 200;
     let recreated = false;
+    let busy = 0;
     for (let attempt = 0; ; attempt++) {
       const id = await this.sessionId();
       try {
@@ -213,6 +248,11 @@ export class RouterSession {
         }
         if (err.code === "indexing" && attempt < retries) {
           await sleep(delay);
+          continue;
+        }
+        if ((err.status === 429 || err.status === 503) && busy < (this.opts.busyRetries ?? 2)) {
+          busy++;
+          await sleep(Math.min(5_000, (err.retryAfter ?? 1) * 1000));
           continue;
         }
         throw err;

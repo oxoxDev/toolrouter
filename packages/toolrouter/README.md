@@ -3,8 +3,13 @@
 TypeScript SDK for the tool router: send a task and your tools, get back the
 one tool call that does it.
 
-- **`ToolRouter`**: typed client for the router's `/v1` API (sessions,
-  shortlist, route, route records).
+It talks to [Portal](https://portal.tinyhumans.ai) by default, the hosted
+router: create an API key (`ptl_…`) there and fund the account. Routing calls
+are billed per call, and a `degraded` answer is never charged. A self-hosted
+router server works too (see [Servers](#servers)).
+
+- **`ToolRouter`**: typed client for the router API (sessions, tools, route;
+  plus shortlist and route records on a self-hosted router).
 - **`RouterSession`**: one session over a fixed tool set, created on first use,
   recreated when it expires, retried while its index builds.
 - **`doTask`**: the direct-call shim. Give your harness one `do_task` tool in
@@ -27,8 +32,8 @@ pnpm add @tinyhumansai/toolrouter   # or npm i / yarn add
 import { ToolRouter } from "@tinyhumansai/toolrouter";
 
 const router = new ToolRouter({
-  baseUrl: "https://router.example.com", // default: TOOLROUTER_URL or http://localhost:8080
-  apiKey: process.env.TOOLROUTER_API_KEY, // sent as a bearer token
+  // default: TOOLROUTER_URL, else Portal (https://portal.tinyhumans.ai/api/router)
+  apiKey: process.env.TOOLROUTER_API_KEY, // a Portal key, ptl_…; sent as a bearer token
 });
 
 const { session_id } = await router.createSession({
@@ -47,10 +52,32 @@ const d = await router.route(session_id, { task: "email bob@example.com that the
 // d.decision: "call" (d.tool, d.args, d.confidence) | "clarify" (d.question, d.missing) | "agent" (d.tools)
 ```
 
-Errors are `ToolRouterError` with `status`, `code` (`invalid_request`,
-`unauthorized`, `not_found`, `indexing`, `no_tools_in_scope`, `network`,
-`timeout`, …), `requestId` and `usage`. Model trouble on the server is not an
-error: it comes back as an `agent` decision with `degraded: true`.
+Errors are `ToolRouterError` with `status`, `code`, `requestId`, `usage` and
+`retryAfter`. Codes: `invalid_request`, `unauthorized`, `not_found`,
+`indexing`, `no_tools_in_scope`; on Portal also `insufficient_balance` (402),
+`account_frozen` / `kyc_required` (403), `rate_limited` / `busy` (429) and
+`router_unavailable` (503); `network` and `timeout` for transport failures.
+Model trouble on the server is not an error: it comes back as an `agent`
+decision with `degraded: true`.
+
+`RouterSession` retries a 409 `indexing`, a 429 or a 503 (after `Retry-After`)
+a few times, and recreates an expired session once.
+
+## Servers
+
+`baseUrl` (or `TOOLROUTER_URL`) is the API root:
+
+| Server | `baseUrl` | Key | Shortlist |
+|---|---|---|---|
+| Portal (default) | `https://portal.tinyhumans.ai/api/router` | Portal API key, `ptl_…` | no |
+| Self-hosted router server | `http://host:8080` (becomes `…/v1`) | its service token, if set | yes |
+
+A bare origin gets `/api/router` on `*.tinyhumans.ai` and `/v1` anywhere
+else. `shortlist()` and `getRoute()` exist only on the router server;
+`router.hasShortlist` says which you have (override with `shortlist: true|false`).
+
+On Portal, `usage` is what the call was charged (`charged_micros`, in
+micro-USDC) rather than the model cost.
 
 ## Direct-call shim
 
@@ -86,8 +113,12 @@ exposes:
 | `call_tool` | Run any catalog tool by name |
 
 ```sh
-TOOLROUTER_URL=http://localhost:8080 npx -y -p @tinyhumansai/toolrouter toolrouter-mcp
+TOOLROUTER_API_KEY=ptl_… npx -y -p @tinyhumansai/toolrouter toolrouter-mcp
 ```
+
+`find_tools` uses the router's shortlist where the server has one, and a
+local BM25 ranking otherwise (Portal), which is free. Only `route_task` (and
+registering tools on the first one) is billed.
 
 ### Config
 

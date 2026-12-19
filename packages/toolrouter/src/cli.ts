@@ -3,7 +3,8 @@
  * `toolrouter-mcp`: run the tool router gateway as an MCP server over stdio.
  *
  * Environment:
- * - `TOOLROUTER_URL` (default http://localhost:8080) and `TOOLROUTER_API_KEY`: the router.
+ * - `TOOLROUTER_URL` (default Portal, https://portal.tinyhumans.ai/api/router) and `TOOLROUTER_API_KEY`
+ *   (a Portal key, `ptl_…`): the router.
  * - `TOOLROUTER_CONFIG`: the gateway config (default `./.toolrouter.json`, then `~/.config/toolrouter/config.json`).
  * - `TOOLROUTER_EXECUTE`: `reads` (default), `all` or `none`; overrides the config's `execute`.
  */

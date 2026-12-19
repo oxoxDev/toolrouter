@@ -5,11 +5,14 @@ description: Set up the tool router gateway (router URL, API key, and which MCP 
 Help the user set up the toolrouter plugin. Work through these steps, checking
 each before moving on, and change nothing without saying what you will write.
 
-1. **Router.** The gateway reads `TOOLROUTER_URL` (default
-   `http://localhost:8080`) and `TOOLROUTER_API_KEY` from the environment
-   Claude Code was started in. Check whether they are set (do not print the
-   key's value), and whether `$TOOLROUTER_URL/healthz` answers. If not, tell
-   the user what to export in their shell profile, then restart Claude Code.
+1. **Router.** The gateway uses Portal, the hosted router
+   (`https://portal.tinyhumans.ai/api/router`), unless `TOOLROUTER_URL` names
+   another (a self-hosted router, e.g. `http://localhost:8080`). It needs
+   `TOOLROUTER_API_KEY`: a Portal API key (`ptl_…`, created in Portal under API
+   keys), and a funded Portal account, since routing calls are billed. Check
+   whether the variables are set in the environment Claude Code was started in
+   (never print the key's value). If not, tell the user what to export in their
+   shell profile, then restart Claude Code.
 
 2. **Servers.** The gateway routes over the MCP servers listed in a config
    file: `TOOLROUTER_CONFIG` if set, else `.toolrouter.json` in the project,
