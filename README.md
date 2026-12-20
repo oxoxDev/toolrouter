@@ -102,11 +102,20 @@ shows savings per framework.
 | **Python** | [LangChain / LangGraph](https://toolrouter.tinyhumans.ai/docs/LangChain-Python) · [CrewAI](https://toolrouter.tinyhumans.ai/docs/CrewAI) · [OpenAI Agents](https://toolrouter.tinyhumans.ai/docs/OpenAI-Agents-Python) · [Pydantic AI](https://toolrouter.tinyhumans.ai/docs/Pydantic-AI) · [LlamaIndex](https://toolrouter.tinyhumans.ai/docs/LlamaIndex) · [AutoGen](https://toolrouter.tinyhumans.ai/docs/AutoGen) · [Google ADK](https://toolrouter.tinyhumans.ai/docs/Google-ADK) · [smolagents](https://toolrouter.tinyhumans.ai/docs/smolagents) · [Agno](https://toolrouter.tinyhumans.ai/docs/Agno) · [DSPy](https://toolrouter.tinyhumans.ai/docs/DSPy) · [OpenAI SDK](https://toolrouter.tinyhumans.ai/docs/OpenAI-SDK-Python) · [Anthropic SDK](https://toolrouter.tinyhumans.ai/docs/Anthropic-SDK-Python) |
 | **Anything else** | The [HTTP API](https://toolrouter.tinyhumans.ai/docs/HTTP-API) |
 
-The core TypeScript package is on npm as
-[`@tinyhumansai/toolrouter`](https://www.npmjs.com/package/@tinyhumansai/toolrouter).
-The framework packages (`@tinyhumansai/toolrouter-<framework>`) and the Python
-SDK (`tinyhumansai-toolrouter`, imported as `toolrouter`) are not published
-yet; until they are, install them from this repository.
+Every TypeScript package, the framework adapters included, is on
+[GitHub Packages](https://github.com/orgs/tinyhumansai/packages?repo_name=toolrouter).
+The core package is also on npm as
+[`@tinyhumansai/toolrouter`](https://www.npmjs.com/package/@tinyhumansai/toolrouter);
+the adapters arrive on npm soon. To install from GitHub Packages, add this to
+your project's `.npmrc`, with a GitHub token that has `read:packages`:
+
+```
+@tinyhumansai:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}
+```
+
+The Python SDK (`tinyhumansai-toolrouter`, imported as `toolrouter`) is not on
+PyPI yet; until it is, install it from this repository.
 
 ## What's in this repo
 
@@ -132,6 +141,10 @@ pnpm typecheck && pnpm test   # builds the core package first
 pnpm build
 cd python && python -m pytest -q
 ```
+
+Pushing a `v*` tag publishes to npm (`publish.yml`, core package) and to
+GitHub Packages (`publish-github-packages.yml`, every package; also runnable by
+hand). A `py-v*` tag publishes the Python SDK to PyPI (`publish-python.yml`).
 
 Unit tests never touch the network: the router is a fake `fetch` and MCP
 servers run in memory.
