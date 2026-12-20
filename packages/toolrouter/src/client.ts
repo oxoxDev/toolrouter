@@ -8,6 +8,7 @@ import type {
   Decision,
   RouteRecord,
   RouteRequest,
+  SavingsReport,
   SessionCreated,
   SessionInfo,
   SessionTools,
@@ -16,6 +17,8 @@ import type {
   Tool,
   Usage,
 } from "./types.js";
+import { addDecision, emptySavings, type SessionSavings } from "./savings.js";
+import { VERSION } from "./version.js";
 
 /**
  * The hosted router at toolrouter.tinyhumans.ai: its `/api` is the router server's `/v1` (shortlist and
@@ -58,6 +61,12 @@ export interface ToolRouterOptions {
    * (self-hosted or toolrouter.tinyhumans.ai) does; Portal does not. Default: false for an `/api/router` root, true otherwise.
    */
   shortlist?: boolean;
+  /**
+   * Who is calling, sent as `X-ToolRouter-Client` (`name/version`, e.g. `claude-code/0.5.0`) so the
+   * account's savings are broken down per client. Default: `TOOLROUTER_CLIENT` (a name, or
+   * `name/version`), else `sdk/<package version>`. A header of the same name in `headers` wins.
+   */
+  client?: string;
   /** Extra headers on every request. */
   headers?: Record<string, string>;
   /** Per-request timeout in ms (default 30 000). */
@@ -76,7 +85,8 @@ export class ToolRouterError extends Error {
     /**
      * Server error code: `invalid_request`, `unauthorized`, `not_found`, `indexing`, `no_tools_in_scope`;
      * on Portal also `insufficient_balance`, `account_frozen`, `kyc_required`, `rate_limited`, `busy`,
-     * `router_unavailable`; `network` / `timeout` for transport failures.
+     * `router_unavailable`; `network` / `timeout` for transport failures; `savings_unavailable` from
+     * `savingsReport` on a router without `/savings`.
      */
     readonly code: string,
     readonly requestId?: string,
@@ -92,7 +102,10 @@ export class ToolRouter {
   readonly baseUrl: string;
   /** Whether `shortlist` and `getRoute` exist on this server (see `ToolRouterOptions.shortlist`). */
   readonly hasShortlist: boolean;
+  /** The `X-ToolRouter-Client` value sent with every request. */
+  readonly client: string;
   private readonly apiKey?: string;
+  private readonly tally = emptySavings();
   private readonly headers: Record<string, string>;
   private readonly timeoutMs: number;
   private readonly fetchImpl: typeof fetch;
@@ -103,6 +116,7 @@ export class ToolRouter {
     this.hasShortlist = opts.shortlist ?? !this.baseUrl.endsWith("/api/router");
     this.apiKey = opts.apiKey ?? (env.TOOLROUTER_API_KEY || undefined);
     this.headers = opts.headers ?? {};
+    this.client = clientId(opts.client || env.TOOLROUTER_CLIENT || "sdk");
     this.timeoutMs = opts.timeoutMs ?? 30_000;
     this.fetchImpl = opts.fetch ?? globalThis.fetch;
   }
@@ -134,9 +148,36 @@ export class ToolRouter {
     return this.request("POST", `/sessions/${enc(id)}/shortlist`, req);
   }
 
-  /** Turn a task into a `call`, `clarify` or `agent` decision. */
-  route(id: string, req: RouteRequest): Promise<Decision> {
-    return this.request("POST", `/sessions/${enc(id)}/route`, req);
+  /**
+   * Turn a task into a `call`, `clarify` or `agent` decision. Pass `req.baseline` to say what the
+   * caller's model would have read without the router; the answer's `savings` is what it saved, and
+   * is added to `savings()`.
+   */
+  async route(id: string, req: RouteRequest): Promise<Decision> {
+    const d = await this.request<Decision>("POST", `/sessions/${enc(id)}/route`, req);
+    if (d && typeof d === "object") addDecision(this.tally, d);
+    return d;
+  }
+
+  /** Savings of every route this client made in this process, summed (estimates). */
+  savings(): SessionSavings {
+    return { ...this.tally };
+  }
+
+  /**
+   * The API key's account savings over the last `days` days (1-90, default 30): `GET /savings`.
+   * A router without the endpoint (Portal, older servers) answers 404: that throws a
+   * `ToolRouterError` with code `savings_unavailable`.
+   */
+  async savingsReport(opts: { days?: number } = {}): Promise<SavingsReport> {
+    const days = opts.days ?? 30;
+    try {
+      return await this.request<SavingsReport>("GET", `/savings?days=${encodeURIComponent(String(days))}`);
+    } catch (err) {
+      if (err instanceof ToolRouterError && (err.status === 404 || err.status === 405))
+        throw new ToolRouterError("savings not available on this router", err.status, "savings_unavailable", err.requestId);
+      throw err;
+    }
   }
 
   /** The audit record of a past route. Not on Portal. */
@@ -145,7 +186,11 @@ export class ToolRouter {
   }
 
   private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
-    const headers: Record<string, string> = { accept: "application/json", ...this.headers };
+    const headers: Record<string, string> = { accept: "application/json", "x-toolrouter-client": this.client };
+    for (const [k, v] of Object.entries(this.headers)) {
+      if (k.toLowerCase() === "x-toolrouter-client") delete headers["x-toolrouter-client"];
+      headers[k] = v;
+    }
     if (body !== undefined) headers["content-type"] = "application/json";
     if (this.apiKey) headers.authorization = `Bearer ${this.apiKey}`;
     let res: Response;
@@ -273,6 +318,11 @@ export class RouterSession {
       }
     }
   }
+}
+
+/** `name/version` for `X-ToolRouter-Client`: a bare name gets this package's version. */
+export function clientId(name: string): string {
+  return name.includes("/") ? name : `${name}/${VERSION}`;
 }
 
 const enc = encodeURIComponent;

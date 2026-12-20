@@ -10,6 +10,8 @@
  *                                         (prints the plan and changes nothing without --yes)
  *   toolrouter-mcp login <server>         OAuth sign-in for a moved remote server
  *   toolrouter-mcp restore [name ...]     put moved servers back into Claude Code
+ *   toolrouter-mcp savings [--days N] [--json]
+ *                                         tokens and dollars the router saved the account (also `toolrouter savings`)
  *
  * Environment:
  * - `TOOLROUTER_URL` (default https://toolrouter.tinyhumans.ai/api) and `TOOLROUTER_API_KEY` (a `trk_…`
@@ -17,6 +19,10 @@
  *   (https://portal.tinyhumans.ai, `ptl_…` keys) and a self-hosted router work too.
  * - `TOOLROUTER_CONFIG`: one config file instead of `~/.config/toolrouter/config.json` + `./.toolrouter.json`.
  * - `TOOLROUTER_EXECUTE`: `reads` (default), `all` or `none`; overrides the config's `execute`.
+ * - `TOOLROUTER_CLIENT`: the client name sent as `X-ToolRouter-Client` (the Claude Code plugin sets
+ *   `claude-code`; default `mcp` for the gateway, `cli` for commands).
+ * - `TOOLROUTER_FRONTIER_MODEL` (else `ANTHROPIC_MODEL` / `CLAUDE_MODEL`) and
+ *   `TOOLROUTER_FRONTIER_INPUT_PRICE` (USD per million input tokens): the savings baseline's model.
  */
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { defaultPaths, describePlan, plan, probe, restore, takeover } from "./claude.js";
@@ -24,6 +30,7 @@ import { ToolRouter } from "./client.js";
 import { buildCatalog, loadConfig, writeCatalogCache } from "./mcp/catalog.js";
 import { login } from "./mcp/oauth.js";
 import { createGatewayServer, VERSION } from "./mcp/server.js";
+import { formatSavingsReport, parseSavingsArgs, SAVINGS_METHOD_URL } from "./savings.js";
 import type { ExecutePolicy } from "./shim.js";
 
 const [cmd, ...rest] = process.argv.slice(2);
@@ -44,7 +51,7 @@ switch (cmd) {
   case "--help":
   case "-h":
     console.log(
-      "toolrouter-mcp [config.json] | status | takeover [--yes] [--with-oauth] [--only a,b] [--include a,b] [--project dir] | login <server> | restore [name ...]\n" +
+      "toolrouter-mcp [config.json] | status | takeover [--yes] [--with-oauth] [--only a,b] [--include a,b] [--project dir] | login <server> | restore [name ...] | savings [--days N] [--json]\n" +
         "Env: TOOLROUTER_URL (default https://toolrouter.tinyhumans.ai/api), TOOLROUTER_API_KEY (trk_… from https://toolrouter.tinyhumans.ai/dashboard),\n" +
         "     TOOLROUTER_CONFIG, TOOLROUTER_EXECUTE=reads|all|none",
     );
@@ -102,6 +109,24 @@ switch (cmd) {
     console.log(back.length ? `Restored to Claude Code: ${back.join(", ")}. Restart Claude Code to apply.` : "Nothing to restore.");
     break;
   }
+  case "savings": {
+    let args: { days: number; json: boolean };
+    try {
+      args = parseSavingsArgs(rest);
+    } catch (err) {
+      console.error(`toolrouter savings: ${err instanceof Error ? err.message : err}\nusage: toolrouter savings [--days N] [--json]`);
+      process.exit(2);
+    }
+    const router = new ToolRouter({ client: process.env.TOOLROUTER_CLIENT || "cli" });
+    try {
+      const report = await router.savingsReport({ days: args.days });
+      console.log(args.json ? JSON.stringify(report, null, 2) : `${formatSavingsReport(report, args.days)}\nEstimates; method: ${SAVINGS_METHOD_URL}`);
+    } catch (err) {
+      console.error(`toolrouter savings: ${err instanceof Error ? err.message : err}${router.baseUrl ? ` (${router.baseUrl})` : ""}`);
+      process.exit(1);
+    }
+    break;
+  }
   default:
     await serve(cmd);
 }
@@ -122,7 +147,7 @@ async function serve(configPath?: string): Promise<void> {
     },
     (err) => console.error(`toolrouter-mcp: catalog failed: ${err}`),
   );
-  const server = createGatewayServer({ catalog, router: new ToolRouter(), execute: policy, scope: config.scope });
+  const server = createGatewayServer({ catalog, router: new ToolRouter({ client: process.env.TOOLROUTER_CLIENT || "mcp" }), execute: policy, scope: config.scope });
   await server.connect(new StdioServerTransport());
   const shutdown = async () => {
     await (await catalog.catch(() => undefined))?.close();

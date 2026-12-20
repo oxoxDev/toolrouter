@@ -1,7 +1,17 @@
 # @tinyhumansai/toolrouter
 
 TypeScript SDK for the tool router: send a task and your tools, get back the
-one tool call that does it.
+one tool call that does it. Your frontier model no longer reads every tool
+definition on every call, which cuts its prompt tokens and your bill:
+
+| | Without the router | With ToolRouter |
+|---|---|---|
+| Prompt per frontier call | 13.6K tokens | 3.7K tokens (measured on a 43-tool benchmark) |
+| Cost per 1,000 turns | $25.02 | $5.16 (modelled at Sonnet-class list prices) |
+
+Every route answer carries what it saved, the client keeps a running tally,
+and `savingsReport()` / `toolrouter savings` give the account's total. The
+figures are estimates; [method](https://toolrouter.tinyhumans.ai/docs/Savings).
 
 It talks to the hosted router at
 [toolrouter.tinyhumans.ai](https://toolrouter.tinyhumans.ai) by default: sign
@@ -17,7 +27,9 @@ an API key (`trk_…`). A self-hosted router server works too, and so does
   place of the catalog; reads run through your executor, writes come back for
   confirmation.
 - **`toolrouter-mcp`**: an MCP server (gateway) that routes over your other MCP
-  servers. Any MCP client sees three tools instead of hundreds.
+  servers. Any MCP client sees four small tools instead of hundreds, and each
+  routed task reports the tokens it saved.
+- **`toolrouter savings`**: the account's savings from the command line.
 
 Node 20+, ESM only.
 
@@ -60,6 +72,48 @@ Errors are `ToolRouterError` with `status`, `code`, `requestId`, `usage` and
 `router_unavailable` (503); `network` and `timeout` for transport failures.
 Model trouble on the server is not an error: it comes back as an `agent`
 decision with `degraded: true`.
+
+## Savings
+
+Without the router, the frontier model reads every tool definition at least
+twice per tool task (to pick the tool, then to read the result). With it,
+those definitions leave the prompt. For one routed request the server reports:
+
+```
+tokens_saved   = max(0, context_tokens - replacement_tokens) * frontier_reads
+cost_saved_usd = tokens_saved * input_usd_per_mtok / 1e6
+net_saved_usd  = cost_saved_usd - router_cost_usd
+```
+
+Only `call` and `clarify` count; an `agent` hand-off counts zero. Defaults:
+`replacement_tokens` 800, `frontier_reads` 2, `input_usd_per_mtok` 3.00
+(Sonnet-class list). Full method: https://toolrouter.tinyhumans.ai/docs/Savings.
+
+```ts
+const d = await router.route(session_id, {
+  task: "list my open PRs",
+  // optional: what your model would read without the router (else the server estimates it from the session's tools)
+  baseline: { context_tokens: 18_234, replacement_tokens: 910, frontier_reads: 2, frontier_model: "claude-sonnet-4-5", input_usd_per_mtok: 3 },
+});
+d.savings; // { basis, tokens_saved, cost_saved_usd, router_cost_usd, net_saved_usd, … }
+
+router.savings(); // this process: { routes, calls, clarify, agent, tokens_saved, cost_saved_usd, router_cost_usd, net_saved_usd }
+await router.savingsReport({ days: 30 }); // GET /savings: the API key's account, 1-90 days
+```
+
+`savingsReport()` throws a `ToolRouterError` with code `savings_unavailable`
+on a router without `/savings` (Portal, older servers). `estimateTokens`,
+`toolDefinitionTokens`, `formatTokens`, `formatUsd` and `savingsLine` are
+exported for your own reporting.
+
+Every request carries `X-ToolRouter-Client: <name>/<version>` so the account's
+savings are split per client: `sdk/0.5.0` by default, `TOOLROUTER_CLIENT` or the
+`client` option to change it.
+
+```sh
+toolrouter savings              # last 30 days
+toolrouter savings --days 7 --json
+```
 
 `RouterSession` retries a 409 `indexing`, a 429 or a 503 (after `Retry-After`)
 a few times, and recreates an expired session once.
@@ -117,6 +171,16 @@ exposes:
 | `route_task` | Route one task. Reads run at once and return their result; writes come back as a proposed call |
 | `find_tools` | Ranked tools for a query, with input schemas |
 | `call_tool` | Run any catalog tool by name |
+| `savings` | Tokens and dollars saved: this session, and the account's last N days (`days`, default 30) |
+
+Every `route_task` sends a `baseline`: `context_tokens` is the estimated size
+of the downstream tool definitions the gateway keeps out of the model's context
+(the JSON of each one's name, description and input schema, 4 characters per
+token), `replacement_tokens` the same estimate over the gateway's own tools.
+Set `TOOLROUTER_FRONTIER_MODEL` (else `ANTHROPIC_MODEL` / `CLAUDE_MODEL`) and
+`TOOLROUTER_FRONTIER_INPUT_PRICE` (USD per million input tokens; default the
+server's $3) to describe your model. A `route_task` answer that saved something
+ends with `ToolRouter saved ~34.6K tokens (~$0.10 est.) on this task`.
 
 ```sh
 TOOLROUTER_API_KEY=trk_… npx -y -p @tinyhumansai/toolrouter toolrouter-mcp

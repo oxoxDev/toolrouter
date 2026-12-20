@@ -1,6 +1,6 @@
 ---
 name: toolrouter
-description: Use when the user asks for an action on one of their connected services (email, calendar, issues, CRM, chat, files, any MCP server behind the toolrouter gateway) and the toolrouter MCP tools (route_task, find_tools, call_tool) are available. Covers how to phrase a task, and what to do with each kind of answer.
+description: Use when the user asks for an action on one of their connected services (email, calendar, issues, CRM, chat, files, any MCP server behind the toolrouter gateway) and the toolrouter MCP tools (route_task, find_tools, call_tool, savings) are available, or when the user asks what the tool router has saved. Covers how to phrase a task, what to do with each kind of answer, and the savings report.
 ---
 
 # Using the tool router
@@ -34,6 +34,20 @@ or "the last one" from the conversation first, or pass the relevant facts in
 - **agent**: no single call does it. Work through it step by step: use the
   suggested tools (their schemas are included) with `call_tool`, and
   `find_tools` to search for others.
+
+## Savings
+
+The router keeps the services' tool definitions out of your context, so each
+task costs fewer prompt tokens. A `route_task` answer may end with a line like
+`ToolRouter saved ~34.6K tokens (~$0.10 est.) on this task`: leave it out of
+your reply unless the user asks about cost or savings.
+
+When the user asks what the router saved (tokens, money, this session, this
+month), call the `savings` tool (optional `days`, 1-90, default 30). It
+returns this session's routed tasks and the account's report for the period.
+The figures are estimates: say so, and link the method,
+https://toolrouter.tinyhumans.ai/docs/Savings. `/toolrouter:savings` does the
+same.
 
 ## Errors
 

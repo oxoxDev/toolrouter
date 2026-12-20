@@ -6,6 +6,8 @@ import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprot
 export interface Call {
   method: string;
   path: string;
+  /** The query string, e.g. `?days=30` ("" when none). */
+  search: string;
   headers: Record<string, string>;
   body?: any;
 }
@@ -18,6 +20,7 @@ export function fakeFetch(handler: (c: Call) => { status?: number; body?: unknow
     const c: Call = {
       method: init.method ?? "GET",
       path: u.pathname,
+      search: u.search,
       headers: Object.fromEntries(Object.entries((init.headers ?? {}) as Record<string, string>)),
       body: init.body ? JSON.parse(String(init.body)) : undefined,
     };

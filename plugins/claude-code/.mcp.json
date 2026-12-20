@@ -7,14 +7,17 @@
         "${HOME:-.}",
         "-y",
         "-p",
-        "@tinyhumansai/toolrouter@^0.4.0",
+        "@tinyhumansai/toolrouter@^0.5.0",
         "toolrouter-mcp"
       ],
       "env": {
         "TOOLROUTER_URL": "${TOOLROUTER_URL:-https://toolrouter.tinyhumans.ai/api}",
         "TOOLROUTER_API_KEY": "${TOOLROUTER_API_KEY:-}",
         "TOOLROUTER_CONFIG": "${TOOLROUTER_CONFIG:-}",
-        "TOOLROUTER_EXECUTE": "${TOOLROUTER_EXECUTE:-reads}"
+        "TOOLROUTER_EXECUTE": "${TOOLROUTER_EXECUTE:-reads}",
+        "TOOLROUTER_CLIENT": "claude-code",
+        "TOOLROUTER_FRONTIER_MODEL": "${TOOLROUTER_FRONTIER_MODEL:-}",
+        "TOOLROUTER_FRONTIER_INPUT_PRICE": "${TOOLROUTER_FRONTIER_INPUT_PRICE:-}"
       }
     }
   }

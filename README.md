@@ -1,6 +1,22 @@
 # toolrouter
 
-SDKs and plugins that put the tool router into agents and frameworks.
+**Fewer tokens, lower cost.** Your agent's model stops carrying every tool
+definition in its prompt: the tool router picks the tool and fills its
+arguments, and a few small router tools take the catalog's place.
+
+| | Without the router | With ToolRouter |
+|---|---|---|
+| Prompt per frontier call | 13.6K tokens | 3.7K tokens (measured on a 43-tool benchmark) |
+| Cost per 1,000 turns | $25.02 | $5.16 (modelled at Sonnet-class list prices) |
+
+Every route answer says what it saved (`savings`: tokens and estimated
+dollars), and your account keeps the running total: see it in
+[the dashboard](https://toolrouter.tinyhumans.ai/dashboard), with
+`toolrouter savings`, or `/toolrouter:savings` in Claude Code. The figures are
+estimates; [how they are computed](https://toolrouter.tinyhumans.ai/docs/Savings).
+
+This repo holds the SDKs and plugins that put the tool router into agents and
+frameworks.
 
 The hosted router is at [toolrouter.tinyhumans.ai](https://toolrouter.tinyhumans.ai)
 (`https://toolrouter.tinyhumans.ai/api`): sign in at
@@ -16,7 +32,7 @@ credentials and you run the tool.
 | Path | What |
 |---|---|
 | [`packages/toolrouter`](packages/toolrouter) | [`@tinyhumansai/toolrouter`](https://www.npmjs.com/package/@tinyhumansai/toolrouter): TypeScript client, the `doTask` direct-call shim, and `toolrouter-mcp`, an MCP gateway that routes over your MCP servers |
-| [`plugins/claude-code`](plugins/claude-code) | Claude Code plugin: the gateway, a skill and `/toolrouter:setup` |
+| [`plugins/claude-code`](plugins/claude-code) | Claude Code plugin: the gateway, a skill, `/toolrouter:setup` and `/toolrouter:savings` |
 
 ## Claude Code
 
@@ -37,6 +53,13 @@ import { RouterSession, ToolRouter, doTask } from "@tinyhumansai/toolrouter";
 // toolrouter.tinyhumans.ai by default: TOOLROUTER_API_KEY=trk_… from https://toolrouter.tinyhumans.ai/dashboard
 const session = new RouterSession(new ToolRouter(), tools);
 const outcome = await doTask("email bob@acme.com that the deck is ready", { session, execute: runTool });
+
+session.client.savings();                     // this process: routes, tokens_saved, cost_saved_usd
+await session.client.savingsReport({ days: 30 }); // the account, last 30 days
+```
+
+```sh
+npx -p @tinyhumansai/toolrouter toolrouter savings --days 30
 ```
 
 ## Develop

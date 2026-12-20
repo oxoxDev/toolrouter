@@ -51,6 +51,80 @@ export interface RouteRequest {
   now?: string;
   scope?: Scope;
   options?: RouteOptions;
+  /** What this request saves the caller's frontier model (see `Baseline`). The server estimates it when absent. */
+  baseline?: Baseline;
+}
+
+/**
+ * What the caller's frontier model would read without the router: the tool definitions kept out of
+ * its prompt, and what replaces them. Every field is optional; the server fills defaults
+ * (`replacement_tokens` 800, `frontier_reads` 2, `input_usd_per_mtok` 3.00) and, without
+ * `context_tokens`, estimates it from the session's tools. Method: https://toolrouter.tinyhumans.ai/docs/Savings
+ */
+export interface Baseline {
+  /** Client name (`[a-z0-9-]`, at most 32), e.g. `claude-code`. Wins over the `X-ToolRouter-Client` header. */
+  client?: string;
+  /** Tokens of the tool definitions kept out of the prompt. */
+  context_tokens?: number;
+  /** Tokens of the router tools that replace them. */
+  replacement_tokens?: number;
+  /** Frontier calls per task that would read them (pick the tool, read the result). */
+  frontier_reads?: number;
+  /** The frontier model, for the record (e.g. `claude-sonnet-4-5`). */
+  frontier_model?: string;
+  /** The frontier model's input price, USD per million tokens. */
+  input_usd_per_mtok?: number;
+}
+
+/**
+ * What one routed request saved, as the server computed it. Estimates, not measurements:
+ * `tokens_saved = max(0, context_tokens - replacement_tokens) * frontier_reads`, zero for `agent`.
+ */
+export interface Savings {
+  /** `client` when the request's baseline gave `context_tokens`, `estimated` when the server did. */
+  basis: "client" | "estimated" | string;
+  context_tokens: number;
+  replacement_tokens: number;
+  frontier_reads: number;
+  input_usd_per_mtok: number;
+  tokens_saved: number;
+  /** Gross: `tokens_saved * input_usd_per_mtok / 1e6`. */
+  cost_saved_usd: number;
+  /** What the router charged for the request. */
+  router_cost_usd: number;
+  /** `cost_saved_usd - router_cost_usd`. */
+  net_saved_usd: number;
+}
+
+/** Savings summed over a period (`GET /savings`) for the whole account. */
+export interface SavingsTotals {
+  requests: number;
+  routes: number;
+  calls: number;
+  clarify: number;
+  agent: number;
+  tokens_saved: number;
+  cost_saved_usd: number;
+  net_saved_usd: number;
+  router_cost_usd: number;
+  /** What the frontier model would have read: `context_tokens * frontier_reads`, summed. */
+  baseline_tokens: number;
+}
+
+/** One client's share of a savings report. */
+export interface ClientSavings {
+  requests: number;
+  routes: number;
+  tokens_saved: number;
+  cost_saved_usd: number;
+}
+
+/** `GET /savings?days=N`: the API key's account over the last N days. */
+export interface SavingsReport {
+  from: string;
+  to: string;
+  total: SavingsTotals;
+  clients?: Record<string, ClientSavings>;
 }
 
 /** One model call a request paid for. */
@@ -116,6 +190,8 @@ export interface Decision {
   ms?: Record<string, number>;
   trace?: unknown;
   usage?: Usage;
+  /** What this request saved (router server; absent on Portal and older servers). */
+  savings?: Savings;
 }
 
 export interface CreateSessionRequest {

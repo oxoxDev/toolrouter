@@ -8,7 +8,7 @@
   "plugins": [
     {
       "name": "toolrouter",
-      "description": "Route tasks to the right tool across all your MCP servers: one route_task call instead of hundreds of tool definitions in context.",
+      "description": "Cut the tokens and cost of tool use: one route_task call instead of hundreds of tool definitions in Claude's context, with the savings reported per task and per month.",
       "source": "./plugins/claude-code",
       "category": "productivity"
     }
