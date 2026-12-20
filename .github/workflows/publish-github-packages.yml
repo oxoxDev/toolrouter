@@ -1,0 +1,32 @@
+name: publish-github-packages
+# Publishes every public package of the workspace (@tinyhumansai/toolrouter and
+# the @tinyhumansai/toolrouter-<framework> adapters) to GitHub Packages
+# (npm.pkg.github.com), on v* tags and by hand. The repo's own GITHUB_TOKEN
+# publishes: the @tinyhumansai scope is this org. Versions already there are
+# skipped, so a re-run only adds what is new. Each package links to this repo
+# through its package.json "repository" field.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          registry-url: https://npm.pkg.github.com
+          scope: "@tinyhumansai"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck && pnpm test && pnpm build
+      - name: Publish to GitHub Packages
+        run: pnpm -r publish --access public --no-git-checks --registry https://npm.pkg.github.com
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
