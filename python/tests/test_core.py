@@ -38,6 +38,16 @@ class CoreTests(unittest.TestCase):
         self.assertTrue(h["X-ToolRouter-Client"].startswith("python/"))
         self.assertEqual(t.calls[0]["path"], "/v1/sessions")
 
+    def test_client_names_itself_in_user_agent(self):
+        # The hosted router's CDN rejects urllib's default "Python-urllib/x" agent with a 403.
+        t = FakeTransport()
+        ToolRouter(api_key="trk_x", base_url="http://r.test", transport=t).create_session([{"name": "a", "description": "d"}])
+        ua = {k.lower(): v for k, v in t.calls[0]["headers"].items()}.get("user-agent", "")
+        self.assertTrue(ua.startswith("toolrouter-python/"), ua)
+        t = FakeTransport()
+        ToolRouter(base_url="http://r.test", transport=t, headers={"User-Agent": "mine/1"}).savings()
+        self.assertEqual(t.calls[0]["headers"]["User-Agent"], "mine/1")
+
     def test_route_runs_chosen_tool_and_tallies(self):
         ts, t, ran = toolset({"decision": "call", "tool": "get_weather", "args": {"city": "Paris"}, "kind": "read"})
         self.assertEqual(ts.route("weather in Paris"), "sunny in Paris")

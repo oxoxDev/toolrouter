@@ -100,7 +100,9 @@ class ToolRouter:
         self.base_url = resolve_base_url(base_url or os.environ.get("TOOLROUTER_URL") or DEFAULT_BASE_URL)
         self.api_key = api_key if api_key is not None else (os.environ.get("TOOLROUTER_API_KEY") or None)
         self.timeout = timeout
-        self.headers = {"X-ToolRouter-Client": f"{client_name}/{VERSION}", **(headers or {})}
+        # A User-Agent of our own: the hosted router's CDN answers 403 to urllib's default "Python-urllib/x".
+        self.headers = {"User-Agent": f"toolrouter-python/{VERSION}", "X-ToolRouter-Client": f"{client_name}/{VERSION}",
+                        **(headers or {})}
         self._transport = transport or _urllib_transport
 
     def create_session(self, tools: List[Dict[str, Any]], metadata: Optional[Dict[str, str]] = None,
