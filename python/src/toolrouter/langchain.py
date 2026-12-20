@@ -1,5 +1,5 @@
 """LangChain (Python) adapter: `router_tools(tools)` returns `route_task` and `find_tools` tools that
-stand in for `tools` in your agent. Needs `pip install "toolrouter[langchain]"`."""
+stand in for `tools` in your agent. Needs `pip install "tinyhumansai-toolrouter[langchain]"`."""
 
 from __future__ import annotations
 

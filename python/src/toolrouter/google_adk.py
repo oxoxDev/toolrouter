@@ -1,5 +1,5 @@
 """Google ADK adapter: `create_tool_router(tools)` returns `route_task` (and `find_tools`) as ADK
-`FunctionTool`s for an `LlmAgent`. Needs `pip install "toolrouter[google-adk]"`."""
+`FunctionTool`s for an `LlmAgent`. Needs `pip install "tinyhumansai-toolrouter[google-adk]"`."""
 
 from __future__ import annotations
 

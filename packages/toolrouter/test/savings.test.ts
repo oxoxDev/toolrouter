@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { RouterSession, ToolRouter, ToolRouterError } from "../src/client.js";
 import {
+  addDecision,
+  emptySavings,
   estimateTokens,
+  formatPct,
   formatSavingsReport,
+  formatSessionSavings,
   formatTokens,
   formatUsd,
   parseSavingsArgs,
+  pctSaved,
   savingsLine,
   toolDefinitionTokens,
 } from "../src/savings.js";
@@ -16,8 +21,8 @@ import { clientFor, demoServer, fakeFetch, type Call } from "./fakes.js";
 
 const savings = (tokens: number, usd: number) => ({
   basis: "client",
-  context_tokens: 1000,
-  replacement_tokens: 100,
+  context_tokens: 18_234,
+  replacement_tokens: 910,
   frontier_reads: 2,
   input_usd_per_mtok: 3,
   tokens_saved: tokens,
@@ -40,8 +45,18 @@ const report = {
     net_saved_usd: 3.5,
     router_cost_usd: 0.2,
     baseline_tokens: 1_600_000,
+    pct_saved: 77.2,
   },
-  clients: { "claude-code": { requests: 45, routes: 36, tokens_saved: 1_200_000, cost_saved_usd: 3.6 }, sdk: { requests: 5, routes: 4, tokens_saved: 34_567, cost_saved_usd: 0.1 } },
+  clients: {
+    "claude-code": { requests: 45, routes: 36, tokens_saved: 1_200_000, cost_saved_usd: 3.6, baseline_tokens: 1_500_000, pct_saved: 80 },
+    sdk: { requests: 5, routes: 4, tokens_saved: 34_567, cost_saved_usd: 0.1, baseline_tokens: 100_000, pct_saved: 34.6 },
+  },
+};
+/** What an older server sends: no pct_saved anywhere, and no per-client baseline. */
+const oldReport = {
+  ...report,
+  total: { ...report.total, pct_saved: undefined },
+  clients: { "claude-code": { requests: 45, routes: 36, tokens_saved: 1_200_000, cost_saved_usd: 3.6 } },
 };
 
 describe("client savings", () => {
@@ -49,7 +64,7 @@ describe("client savings", () => {
     const f = fakeFetch(() => ({ body: {} }));
     await new ToolRouter({ baseUrl: "http://r", fetch: f.fetch }).getSession("s");
     expect(f.calls[0]!.headers["x-toolrouter-client"]).toBe(`sdk/${VERSION}`);
-    expect(VERSION).toBe("0.5.0");
+    expect(VERSION).toBe("0.5.1");
   });
 
   it("takes the client name from the option, and a header of the same name wins", async () => {
@@ -76,7 +91,7 @@ describe("client savings", () => {
     await r.route("s", { task: "b" });
     await r.route("s", { task: "c" });
     const t = r.savings();
-    expect(t).toMatchObject({ routes: 3, calls: 2, agent: 1, clarify: 0, tokens_saved: 3600 });
+    expect(t).toMatchObject({ routes: 3, calls: 2, agent: 1, clarify: 0, tokens_saved: 3600, baseline_tokens: 3 * 36_468, pct_saved: 3.3 }); // no pct_saved from the server: computed from the sums
     expect(t.cost_saved_usd).toBeCloseTo(0.0108);
     expect(t.router_cost_usd).toBeCloseTo(0.0012);
   });
@@ -125,22 +140,75 @@ describe("formatting", () => {
   });
 
   it("writes the per-task savings line only when something was saved", () => {
-    expect(savingsLine({ savings: savings(34_648, 0.103944) })).toBe("ToolRouter saved ~34.6K tokens (~$0.10 est.) on this task");
+    expect(savingsLine({ savings: savings(34_648, 0.103944) })).toBe("ToolRouter saved ~34.6K tokens (95%, ~$0.10 est.) on this task");
     expect(savingsLine({ savings: savings(0, 0) })).toBe("");
     expect(savingsLine({})).toBe("");
   });
 
   it("formats a report with the savings rate and clients, biggest first", () => {
     const text = formatSavingsReport(report, 30);
-    expect(text).toContain("Last 30 days (2026-11-21 to 2026-12-20): ~1.2M tokens saved, ~$3.70 est. ($3.50 net of $0.20 router cost)");
-    expect(text).toContain("over 40 routes (30 call, 4 clarify, 6 agent). Savings rate 77%");
-    expect(text.split("\n").slice(1)).toEqual(["  claude-code: 36 routes, ~1.2M tokens (~$3.60 est.)", "  sdk: 4 routes, ~34.6K tokens (~$0.10 est.)"]);
+    expect(text).toContain("Last 30 days (2026-11-21 to 2026-12-20): ~1.2M tokens saved (77%), ~$3.70 est. ($3.50 net of $0.20 router cost)");
+    expect(text).toContain("~1.2M tokens saved (77%), ~$3.70 est.");
+    expect(text).toContain("over 40 routes (30 call, 4 clarify, 6 agent).");
+    expect(text.split("\n").slice(1)).toEqual(["  claude-code: 36 routes, ~1.2M tokens (80%, ~$3.60 est.)", "  sdk: 4 routes, ~34.6K tokens (35%, ~$0.10 est.)"]);
+  });
+
+  it("works the percentage out from baseline_tokens when the server omits pct_saved, and leaves it out with no baseline", () => {
+    const text = formatSavingsReport({ ...oldReport, total: { ...oldReport.total } }, 30);
+    expect(text).toContain("~1.2M tokens saved (77%), ~$3.70 est.");
+    expect(text.split("\n").slice(1)).toEqual(["  claude-code: 36 routes, ~1.2M tokens (~$3.60 est.)"]);
+    const { baseline_tokens: _b, ...noBaseline } = oldReport.total;
+    const bare = formatSavingsReport({ ...oldReport, total: noBaseline }, 30);
+    expect(bare).toContain("~1.2M tokens saved, ~$3.70 est.");
+    expect(bare).not.toContain("%");
   });
 
   it("estimates tokens as JSON characters / 4", () => {
     expect(estimateTokens("abcdef")).toBe(2); // "\"abcdef\"" is 8 chars
     const t = { name: "a", description: "b", inputSchema: { type: "object" } };
     expect(toolDefinitionTokens([t, t])).toBe(2 * Math.round(JSON.stringify(t).length / 4));
+  });
+});
+
+describe("pctSaved", () => {
+  it("prefers the server's pct_saved", () => {
+    expect(pctSaved({ pct_saved: 12.3, tokens_saved: 1, baseline_tokens: 1 })).toBe(12.3);
+  });
+
+  it("computes tokens_saved / baseline * 100 to one decimal from baseline_tokens or context_tokens * frontier_reads", () => {
+    expect(pctSaved({ tokens_saved: 34_648, baseline_tokens: 36_468 })).toBe(95);
+    expect(pctSaved({ tokens_saved: 34_648, context_tokens: 18_234, frontier_reads: 2 })).toBe(95);
+    expect(pctSaved({ tokens_saved: 1, baseline_tokens: 3 })).toBe(33.3);
+    expect(pctSaved(savings(1800, 0.0054))).toBe(4.9);
+  });
+
+  it("is 0 for a zero baseline and undefined without one", () => {
+    expect(pctSaved({ tokens_saved: 0, baseline_tokens: 0 })).toBe(0);
+    expect(pctSaved({ tokens_saved: 0, context_tokens: 0, frontier_reads: 2 })).toBe(0);
+    expect(pctSaved({ tokens_saved: 500 })).toBeUndefined();
+    expect(pctSaved(undefined)).toBeUndefined();
+  });
+
+  it("formats whole percent from 10 up and one decimal below", () => {
+    expect([95, 77.2, 9.96, 4.9, 0, 100].map(formatPct)).toEqual(["95%", "77%", "10%", "4.9%", "0%", "100%"]);
+    expect(formatPct(undefined)).toBe("");
+  });
+
+  it("session tally is the ratio of sums, not the mean of per-route percentages", () => {
+    const t = emptySavings();
+    const route = (context: number, saved: number) =>
+      addDecision(t, { decision: "call", confidence: 1, backend: "d", route_id: "r", savings: { ...savings(saved, 0), context_tokens: context, frontier_reads: 1, pct_saved: Math.round((1000 * saved) / context) / 10 } } as any);
+    route(100, 100); // 100%
+    route(900, 0); // 0%, e.g. an agent hand-back with a big baseline
+    expect(t).toMatchObject({ tokens_saved: 100, baseline_tokens: 1000, pct_saved: 10 }); // not (100 + 0) / 2 = 50
+    expect(formatSessionSavings(t)).toContain("~100 tokens saved (10%, ~$0.00 est.");
+  });
+
+  it("session line has no percentage when no route reported savings (Portal)", () => {
+    const t = emptySavings();
+    addDecision(t, { decision: "call", confidence: 1, backend: "d", route_id: "r" } as any);
+    expect(t.baseline_tokens).toBe(0);
+    expect(formatSessionSavings(t)).not.toContain("%");
   });
 });
 
@@ -201,7 +269,7 @@ describe("gateway savings", () => {
   it("appends the savings line to a route_task answer", async () => {
     const g = await gateway(() => ({ decision: "call", tool: "gh_list_issues", args: { repo: "a/b" }, kind: "read", savings: savings(34_648, 0.103944) }));
     const r = await g.call("route_task", { task: "list issues in a/b" });
-    expect(r.content.at(-1).text).toBe("ToolRouter saved ~34.6K tokens (~$0.10 est.) on this task");
+    expect(r.content.at(-1).text).toBe("ToolRouter saved ~34.6K tokens (95%, ~$0.10 est.) on this task");
     const agent = await gateway(() => ({ decision: "agent", tools: [], savings: savings(0, 0) }));
     const a = await agent.call("route_task", { task: "x" });
     expect(a.content.map((c: any) => c.text).join("\n")).not.toContain("ToolRouter saved");
@@ -215,7 +283,7 @@ describe("gateway savings", () => {
     await g.call("route_task", { task: "list issues in a/b" });
     const r = await g.call("savings", { days: 7 });
     expect(r.isError).toBeFalsy();
-    expect(r.content[0].text).toContain("This session: 1 route (1 call, 0 clarify, 0 agent), ~34.6K tokens saved (~$0.10 est.");
+    expect(r.content[0].text).toContain("This session: 1 route (1 call, 0 clarify, 0 agent), ~34.6K tokens saved (95%, ~$0.10 est.");
     expect(r.content[0].text).toContain("Last 7 days");
     expect(r.content[0].text).toContain("https://toolrouter.tinyhumans.ai/docs/Savings");
     expect(r.structuredContent).toMatchObject({ days: 7, session: { routes: 1, tokens_saved: 34_648 }, account: { total: { routes: 40 } } });
@@ -243,8 +311,13 @@ describe("plugin session hook", () => {
     const { savingsNote } = await import(/* @vite-ignore */ hook);
     const f = fakeFetch((c) => (c.path === "/api/savings" && c.search === "?days=30" ? { body: report } : undefined));
     const env = { TOOLROUTER_API_KEY: "trk_x" };
-    expect(await savingsNote({ env, fetchImpl: f.fetch, version: "0.5.0" })).toBe("ToolRouter saved ~1.2M tokens (~$3.70 est.) over the last 30 days.");
-    expect(f.calls[0]!.headers["x-toolrouter-client"]).toBe("claude-code/0.5.0");
+    expect(await savingsNote({ env, fetchImpl: f.fetch, version: "0.5.1" })).toBe("ToolRouter saved ~1.2M tokens (77%, ~$3.70 est.) over the last 30 days.");
+    expect(f.calls[0]!.headers["x-toolrouter-client"]).toBe("claude-code/0.5.1");
+    // an older server: pct_saved missing, so it comes from baseline_tokens; with no baseline either, no percentage
+    const old = fakeFetch((c) => (c.path === "/api/savings" ? { body: { total: { ...report.total, pct_saved: undefined } } } : undefined));
+    expect(await savingsNote({ env, fetchImpl: old.fetch })).toBe("ToolRouter saved ~1.2M tokens (77%, ~$3.70 est.) over the last 30 days.");
+    const bare = fakeFetch((c) => (c.path === "/api/savings" ? { body: { total: { tokens_saved: 5000, cost_saved_usd: 0.0042 } } } : undefined));
+    expect(await savingsNote({ env, fetchImpl: bare.fetch })).toBe("ToolRouter saved ~5K tokens (~$0.0042 est.) over the last 30 days.");
     expect(await savingsNote({ env: {}, fetchImpl: f.fetch })).toBe("");
     expect(await savingsNote({ env: { ...env, TOOLROUTER_URL: "http://localhost:8080" }, fetchImpl: f.fetch })).toBe("");
     const boom = (async () => {

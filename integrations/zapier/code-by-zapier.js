@@ -17,10 +17,11 @@ for (let i = 0; i < 5; i++) {
   catch (e) { if (!/index/i.test(e.message) || i === 4) throw e; await new Promise((r) => setTimeout(r, 1000)); }
 }
 const s = route.savings ?? {};
+const pct = s.pct_saved ?? (s.context_tokens * s.frontier_reads > 0 ? Math.round((1000 * (s.tokens_saved ?? 0)) / (s.context_tokens * s.frontier_reads)) / 10 : 0);
 return {
   decision: route.decision,
   tool: route.tool ?? "",
   argsJson: JSON.stringify(route.args ?? {}),
   question: route.question ?? "",
-  savings_line: `ToolRouter saved ~${s.tokens_saved ?? 0} tokens (~$${(s.cost_saved_usd ?? 0).toFixed(3)} est.)`,
+  savings_line: `ToolRouter saved ~${s.tokens_saved ?? 0} tokens (${pct}%, ~$${(s.cost_saved_usd ?? 0).toFixed(3)} est.)`,
 };

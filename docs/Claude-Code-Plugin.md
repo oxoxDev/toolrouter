@@ -28,11 +28,11 @@ Claude Code starts from.
   so their definitions leave Claude's context. `/toolrouter:restore` puts them
   back.
 - `/toolrouter:savings`: what the router saved this session and over the last
-  30 days.
+  30 days, in tokens, percent and dollars.
 
 ## What you see
 
 Each `route_task` answer ends with a short line such as "ToolRouter saved
-~34.6K tokens (~$0.10 est.) on this task", and the session-start hook mentions
-the 30-day total. The requests show up on the dashboard under the
+~34.6K tokens (92%, ~$0.10 est.) on this task", and the session-start hook mentions
+the 30-day total with its percentage. The requests show up on the dashboard under the
 `claude-code` client. The figures are estimates; see [[Savings]].

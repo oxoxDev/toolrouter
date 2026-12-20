@@ -1,6 +1,6 @@
 """CrewAI + ToolRouter: the model sees `route_task` (and `find_tools`) instead of every tool.
 
-    pip install "toolrouter[crewai]"
+    pip install "tinyhumansai-toolrouter[crewai]"
     export TOOLROUTER_API_KEY=trk_...    # https://toolrouter.tinyhumans.ai/dashboard
     export OPENAI_API_KEY=...
     python main.py ["your task"]

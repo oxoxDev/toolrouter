@@ -1,5 +1,5 @@
 """CrewAI adapter: `router_tool(tools)` returns one CrewAI tool, `route_task`, that stands in for `tools`.
-Needs `pip install "toolrouter[crewai]"`."""
+Needs `pip install "tinyhumansai-toolrouter[crewai]"`."""
 
 from __future__ import annotations
 

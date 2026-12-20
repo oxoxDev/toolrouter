@@ -47,7 +47,19 @@ export function formatUsd(v) {
   return `${v < 0 ? "-" : ""}$${a >= 0.01 ? a.toFixed(2) : Number(a.toPrecision(2)).toString()}`;
 }
 
-/** "ToolRouter saved ~N tokens (~$X est.) over the last 30 days", or "" (no key, no endpoint, error, nothing saved). */
+/** The share of baseline tokens saved (0-100, one decimal): the server's `pct_saved`, else `tokens_saved / baseline_tokens`; undefined without either. */
+export function pctSaved(t) {
+  if (typeof t?.pct_saved === "number" && Number.isFinite(t.pct_saved)) return t.pct_saved;
+  if (typeof t?.baseline_tokens !== "number" || !Number.isFinite(t.baseline_tokens)) return undefined;
+  return t.baseline_tokens > 0 ? Math.round((1000 * (t.tokens_saved ?? 0)) / t.baseline_tokens) / 10 : 0;
+}
+
+/** `92%`, `8.4%`: whole percent from 10 up, one decimal below. */
+export function formatPct(p) {
+  return p === undefined || !Number.isFinite(p) ? "" : `${p >= 10 ? Math.round(p) : Number(p.toFixed(1))}%`;
+}
+
+/** "ToolRouter saved ~N tokens (P%, ~$X est.) over the last 30 days", or "" (no key, no endpoint, error, nothing saved). */
 export async function savingsNote({ env, fetchImpl = globalThis.fetch, timeoutMs = 2000, version = "0" }) {
   if (!env.TOOLROUTER_API_KEY || typeof fetchImpl !== "function") return "";
   try {
@@ -59,7 +71,8 @@ export async function savingsNote({ env, fetchImpl = globalThis.fetch, timeoutMs
     if (!res.ok) return "";
     const t = (await res.json())?.total;
     if (!t || !(t.tokens_saved > 0)) return "";
-    return `ToolRouter saved ~${formatTokens(t.tokens_saved)} tokens (~${formatUsd(t.cost_saved_usd ?? 0)} est.) over the last 30 days.`;
+    const pct = formatPct(pctSaved(t));
+    return `ToolRouter saved ~${formatTokens(t.tokens_saved)} tokens (${pct ? `${pct}, ` : ""}~${formatUsd(t.cost_saved_usd ?? 0)} est.) over the last 30 days.`;
   } catch {
     return "";
   }

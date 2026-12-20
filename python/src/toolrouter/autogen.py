@@ -1,5 +1,5 @@
 """AutoGen (autogen-agentchat 0.4+) adapter: `create_tool_router(tools)` returns `route_task` (and
-`find_tools`) as `FunctionTool`s for an `AssistantAgent`. Needs `pip install "toolrouter[autogen]"`."""
+`find_tools`) as `FunctionTool`s for an `AssistantAgent`. Needs `pip install "tinyhumansai-toolrouter[autogen]"`."""
 
 from __future__ import annotations
 

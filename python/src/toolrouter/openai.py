@@ -5,7 +5,7 @@
     text = router.run_chat(client, "gpt-4o-mini", [{"role": "user", "content": "weather in Paris?"}])
 
 or drive the loop yourself with `router.tools` and `router.run_tool_calls(message.tool_calls)`.
-Install the SDK with `pip install "toolrouter[openai]"`.
+Install the SDK with `pip install "tinyhumansai-toolrouter[openai]"`.
 """
 
 from __future__ import annotations

@@ -25,7 +25,7 @@ action's definition:
 
 ## Savings
 
-Route A returns `savings_line`: `ToolRouter saved ~N tokens (~$X est.)`. Route B: the line ends each `route_task` answer.
+Route A returns `savings_line`: `ToolRouter saved ~N tokens (P%, ~$X est.)`. Route B: the line ends each `route_task` answer.
 Estimates; method: https://toolrouter.tinyhumans.ai/docs/Savings.
 
 ## Tested

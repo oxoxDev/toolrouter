@@ -1,4 +1,4 @@
 description = "Show how many tokens and dollars the tool router has saved"
 prompt = """
-Call the toolrouter MCP server's `savings` tool (pass `days` if the user gave a number of days, 1-90: {{args}}). Report this session's routed tasks and tokens saved, then the account's total for the period. Say the figures are estimates; the method is at https://toolrouter.tinyhumans.ai/docs/Savings.
+Call the toolrouter MCP server's `savings` tool (pass `days` if the user gave a number of days, 1-90: {{args}}). Report this session's routed tasks, tokens saved and percentage saved, then the account's total for the period (tokens, percentage, estimated cost). Say the figures are estimates; the method is at https://toolrouter.tinyhumans.ai/docs/Savings.
 """

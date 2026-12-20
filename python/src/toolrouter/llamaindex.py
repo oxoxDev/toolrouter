@@ -1,5 +1,5 @@
 """LlamaIndex adapter: `create_tool_router(tools)` returns `route_task` (and `find_tools`) as `FunctionTool`s
-for a `FunctionAgent` / `ReActAgent` / `AgentWorkflow`. Needs `pip install "toolrouter[llamaindex]"`."""
+for a `FunctionAgent` / `ReActAgent` / `AgentWorkflow`. Needs `pip install "tinyhumansai-toolrouter[llamaindex]"`."""
 
 from __future__ import annotations
 

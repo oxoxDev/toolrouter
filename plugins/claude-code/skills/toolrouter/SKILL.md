@@ -39,7 +39,7 @@ or "the last one" from the conversation first, or pass the relevant facts in
 
 The router keeps the services' tool definitions out of your context, so each
 task costs fewer prompt tokens. A `route_task` answer may end with a line like
-`ToolRouter saved ~34.6K tokens (~$0.10 est.) on this task`: leave it out of
+`ToolRouter saved ~34.6K tokens (92%, ~$0.10 est.) on this task`: leave it out of
 your reply unless the user asks about cost or savings.
 
 When the user asks what the router saved (tokens, money, this session, this

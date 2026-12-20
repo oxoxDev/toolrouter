@@ -11,8 +11,8 @@ definitions in its prompt:
 | Cost per 1,000 turns | $25.02 | $5.16 (modelled at Sonnet-class list prices) |
 
 Each routed task tells you what it saved (`ToolRouter saved ~34.6K tokens
-(~$0.10 est.) on this task`), `/toolrouter:savings` shows this session and the
-last 30 days, and the session-start note mentions the 30-day total. Estimates;
+(92%, ~$0.10 est.) on this task`), `/toolrouter:savings` shows this session and the
+last 30 days (tokens, percent, dollars), and the session-start note mentions the 30-day total. Estimates;
 [method](https://toolrouter.tinyhumans.ai/docs/Savings).
 
 Claude gets four small tools in place of every server's tool list:

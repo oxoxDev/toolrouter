@@ -1,5 +1,5 @@
 """Pydantic AI adapter: `create_tool_router(tools)` returns a `FunctionToolset` with `route_task` (and
-`find_tools`) that stands in for `tools`. Needs `pip install "toolrouter[pydantic-ai]"`.
+`find_tools`) that stands in for `tools`. Needs `pip install "tinyhumansai-toolrouter[pydantic-ai]"`.
 
     toolset, router = create_tool_router([get_weather, send_email])
     agent = Agent("openai:gpt-4o-mini", toolsets=[toolset])

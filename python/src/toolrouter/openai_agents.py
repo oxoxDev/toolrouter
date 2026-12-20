@@ -1,5 +1,5 @@
 """OpenAI Agents SDK adapter: `create_tool_router(tools)` returns `route_task` (and `find_tools`) as
-`function_tool`s that stand in for `tools`. Needs `pip install "toolrouter[openai-agents]"`."""
+`function_tool`s that stand in for `tools`. Needs `pip install "tinyhumansai-toolrouter[openai-agents]"`."""
 
 from __future__ import annotations
 

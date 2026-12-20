@@ -48,7 +48,7 @@ Core client: [[TypeScript SDK|TypeScript-SDK]]. Adapters are `@tinyhumansai/tool
 
 ## Python
 
-`pip install toolrouter`, with one extra per framework (`toolrouter[langchain]`, …).
+`pip install tinyhumansai-toolrouter`, with one extra per framework (`tinyhumansai-toolrouter[langchain]`, …).
 
 | Framework | What leaves the prompt |
 |---|---|

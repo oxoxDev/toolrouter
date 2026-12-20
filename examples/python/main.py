@@ -1,4 +1,4 @@
-"""Route two tools with ToolRouter. Needs TOOLROUTER_API_KEY and `pip install toolrouter` (no LLM key).
+"""Route two tools with ToolRouter. Needs TOOLROUTER_API_KEY and `pip install tinyhumansai-toolrouter` (no LLM key).
 
     TOOLROUTER_API_KEY=trk_… python examples/python/main.py
 """

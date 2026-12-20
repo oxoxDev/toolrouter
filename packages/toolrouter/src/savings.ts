@@ -14,6 +14,10 @@ export interface SessionSavings {
   clarify: number;
   agent: number;
   tokens_saved: number;
+  /** What the frontier model would have read without the router: `context_tokens * frontier_reads`, summed over the routes. */
+  baseline_tokens: number;
+  /** `tokens_saved / baseline_tokens * 100` (one decimal): the sums' ratio, not an average of per-route percentages. Undefined until a route reports a baseline. */
+  pct_saved?: number;
   /** Gross. */
   cost_saved_usd: number;
   router_cost_usd: number;
@@ -26,6 +30,7 @@ export const emptySavings = (): SessionSavings => ({
   clarify: 0,
   agent: 0,
   tokens_saved: 0,
+  baseline_tokens: 0,
   cost_saved_usd: 0,
   router_cost_usd: 0,
   net_saved_usd: 0,
@@ -40,9 +45,46 @@ export function addDecision(t: SessionSavings, d: Decision): void {
   const s = d.savings;
   if (!s) return;
   t.tokens_saved += num(s.tokens_saved);
+  t.baseline_tokens += num(s.context_tokens) * num(s.frontier_reads);
+  t.pct_saved = pctSaved({ tokens_saved: t.tokens_saved, baseline_tokens: t.baseline_tokens });
   t.cost_saved_usd += num(s.cost_saved_usd);
   t.router_cost_usd += num(s.router_cost_usd);
   t.net_saved_usd += num(s.net_saved_usd);
+}
+
+/** Anything that carries savings figures: a route's `savings`, a `/savings` total, a client's share, a tally. */
+export interface PctInput {
+  tokens_saved?: number;
+  pct_saved?: number;
+  baseline_tokens?: number;
+  context_tokens?: number;
+  frontier_reads?: number;
+}
+
+/**
+ * The share of the baseline tokens that were saved, 0-100 with one decimal. Uses the server's
+ * `pct_saved` when present; otherwise `tokens_saved / baseline * 100`, the baseline being
+ * `baseline_tokens` or `context_tokens * frontier_reads`. 0 when the baseline is 0; `undefined`
+ * when there is no baseline to compute from (an older server's totals).
+ */
+export function pctSaved(s: PctInput | undefined | null): number | undefined {
+  if (!s) return undefined;
+  if (typeof s.pct_saved === "number" && Number.isFinite(s.pct_saved)) return s.pct_saved;
+  const baseline =
+    typeof s.baseline_tokens === "number" && Number.isFinite(s.baseline_tokens)
+      ? s.baseline_tokens
+      : typeof s.context_tokens === "number" && typeof s.frontier_reads === "number"
+        ? s.context_tokens * s.frontier_reads
+        : undefined;
+  if (baseline === undefined) return undefined;
+  if (!(baseline > 0)) return 0;
+  return Math.round((1000 * num(s.tokens_saved)) / baseline) / 10;
+}
+
+/** `92%`, `8.4%`, `0%`: whole percent from 10 up, one decimal below. Empty for `undefined`. */
+export function formatPct(p: number | undefined): string {
+  if (p === undefined || !Number.isFinite(p)) return "";
+  return `${p >= 10 ? Math.round(p) : Number(p.toFixed(1))}%`;
 }
 
 /** Estimated tokens of a value as a model sees it: its JSON, 4 characters per token. */
@@ -79,19 +121,20 @@ export function formatUsd(v: number): string {
   return `${v < 0 ? "-" : ""}$${s}`;
 }
 
-/** "ToolRouter saved ~34.6K tokens (~$0.10 est.) on this task", or "" when nothing was saved. */
+/** "ToolRouter saved ~34.6K tokens (92%, ~$0.10 est.) on this task", or "" when nothing was saved. */
 export function savingsLine(d: Pick<Decision, "savings">): string {
   const s = d.savings;
   if (!s || !(s.tokens_saved > 0)) return "";
-  return `ToolRouter saved ~${formatTokens(s.tokens_saved)} tokens (~${formatUsd(s.cost_saved_usd)} est.) on this task`;
+  const pct = formatPct(pctSaved(s));
+  return `ToolRouter saved ~${formatTokens(s.tokens_saved)} tokens (${pct ? `${pct}, ` : ""}~${formatUsd(s.cost_saved_usd)} est.) on this task`;
 }
 
-/** "This session: 3 routes, ~41.2K tokens saved (~$0.12 est.)." */
+/** "This session: 3 routes, ~41.2K tokens saved (68%, ~$0.12 est.)." */
 export function formatSessionSavings(t: SessionSavings): string {
   if (!t.routes) return "This session: no routed tasks yet.";
   return (
     `This session: ${t.routes} route${t.routes === 1 ? "" : "s"} (${t.calls} call, ${t.clarify} clarify, ${t.agent} agent), ` +
-    `~${formatTokens(t.tokens_saved)} tokens saved (~${formatUsd(t.cost_saved_usd)} est.` +
+    `~${formatTokens(t.tokens_saved)} tokens saved (${withPct(t.baseline_tokens > 0 ? pctSaved({ tokens_saved: t.tokens_saved, baseline_tokens: t.baseline_tokens }) : undefined)}~${formatUsd(t.cost_saved_usd)} est.` +
     (t.router_cost_usd ? `, ~${formatUsd(t.net_saved_usd)} net of ${formatUsd(t.router_cost_usd)} router cost` : "") +
     `).`
   );
@@ -100,15 +143,15 @@ export function formatSessionSavings(t: SessionSavings): string {
 /** A `GET /savings` report as a few lines of text. */
 export function formatSavingsReport(r: SavingsReport, days: number): string {
   const t = r.total;
-  const rate = t.baseline_tokens > 0 ? ` Savings rate ${Math.round((100 * t.tokens_saved) / t.baseline_tokens)}% of the tool-definition tokens.` : "";
+  const pct = formatPct(pctSaved(t));
   const lines = [
-    `Last ${days} day${days === 1 ? "" : "s"} (${day(r.from)} to ${day(r.to)}): ~${formatTokens(t.tokens_saved)} tokens saved, ` +
+    `Last ${days} day${days === 1 ? "" : "s"} (${day(r.from)} to ${day(r.to)}): ~${formatTokens(t.tokens_saved)} tokens saved${pct ? ` (${pct})` : ""}, ` +
       `~${formatUsd(t.cost_saved_usd)} est. (${formatUsd(t.net_saved_usd)} net of ${formatUsd(t.router_cost_usd)} router cost), ` +
-      `over ${t.routes} route${t.routes === 1 ? "" : "s"} (${t.calls} call, ${t.clarify} clarify, ${t.agent} agent).${rate}`,
+      `over ${t.routes} route${t.routes === 1 ? "" : "s"} (${t.calls} call, ${t.clarify} clarify, ${t.agent} agent).`,
   ];
   const clients = Object.entries(r.clients ?? {}).sort((a, b) => b[1].tokens_saved - a[1].tokens_saved);
   for (const [name, c] of clients)
-    lines.push(`  ${name}: ${c.routes} route${c.routes === 1 ? "" : "s"}, ~${formatTokens(c.tokens_saved)} tokens (~${formatUsd(c.cost_saved_usd)} est.)`);
+    lines.push(`  ${name}: ${c.routes} route${c.routes === 1 ? "" : "s"}, ~${formatTokens(c.tokens_saved)} tokens (${withPct(pctSaved(c))}~${formatUsd(c.cost_saved_usd)} est.)`);
   return lines.join("\n");
 }
 
@@ -134,5 +177,7 @@ export function parseDays(v: unknown): number {
   return n;
 }
 
+/** `92%, ` or nothing. */
+const withPct = (p: number | undefined) => (p === undefined ? "" : `${formatPct(p)}, `);
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
 const day = (iso: string) => (typeof iso === "string" ? iso.slice(0, 10) : "?");

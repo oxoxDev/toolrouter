@@ -27,6 +27,31 @@ cost_saved_usd = tokens_saved * input_usd_per_mtok / 1e6          (gross)
 net_saved_usd  = cost_saved_usd - router_cost_usd                 (what we charged)
 ```
 
+## Percentage saved
+
+Next to the tokens and dollars, every report shows the share of the baseline
+that was saved:
+
+```text
+baseline_tokens = context_tokens * frontier_reads      what the frontier would have read
+pct_saved       = tokens_saved / baseline_tokens * 100  one decimal; 0 when baseline_tokens is 0
+```
+
+For one route, the baseline is that route's `context_tokens * frontier_reads`
+(so a route that kept 18,234 tokens out of the prompt, replaced by 910, over 2
+reads saves 34,648 of 36,468 baseline tokens: 95.0%). An `agent` hand-back saves
+nothing but still has a baseline, so it pulls the percentage down.
+
+A total (a session, 30 days, one client, one day) is **the ratio of the sums**,
+`sum(tokens_saved) / sum(baseline_tokens)`, never an average of the per-route
+percentages: a big route weighs more than a small one. The server sends
+`savings.pct_saved` on route answers and `baseline_tokens` and `pct_saved` on
+the totals, days and per-client entries of `GET /savings`. Older servers do not:
+the SDKs and the plugin work it out from `tokens_saved`, `context_tokens` and
+`frontier_reads` (or `baseline_tokens`), and leave the percentage out when none
+of those is there. The SDK line reads "ToolRouter saved ~34.6K tokens (95%,
+~$0.10 est.) on this task".
+
 ## What counts
 
 Only `call` and `clarify` decisions count. An `agent` decision (the router
@@ -51,7 +76,7 @@ Inputs are clamped: `context_tokens` 0–2,000,000; `replacement_tokens`
 - **Tokens saved**: `tokens_saved`, summed.
 - **Cost saved (net, est.)**: `net_saved_usd`, summed: the gross saving minus
   what the router charged.
-- **Savings rate**: `tokens_saved / baseline_tokens`, where `baseline_tokens`
+- **Savings rate** (`pct_saved`): `tokens_saved / baseline_tokens`, where `baseline_tokens`
   is what the frontier would have read (`context_tokens * frontier_reads`,
   summed).
 - **Router spend**: the model cost the router charged ([[Billing]]).

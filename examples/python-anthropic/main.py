@@ -1,6 +1,6 @@
 """Anthropic Python SDK + ToolRouter: the model sees `route_task` (and `find_tools`) instead of every tool.
 
-    pip install "toolrouter[anthropic]"
+    pip install "tinyhumansai-toolrouter[anthropic]"
     export TOOLROUTER_API_KEY=trk_...    # https://toolrouter.tinyhumans.ai/dashboard
     export ANTHROPIC_API_KEY=...
     python main.py ["your task"]

@@ -40,7 +40,7 @@ openclaw skills info toolrouter
 
 ## Savings
 
-A `route_task` answer ends with `ToolRouter saved ~34.6K tokens (~$0.10 est.) on this task`; the
+A `route_task` answer ends with `ToolRouter saved ~34.6K tokens (92%, ~$0.10 est.) on this task`; the
 `savings` tool reports the session and the account's last N days. Method:
 https://toolrouter.tinyhumans.ai/docs/Savings.
 

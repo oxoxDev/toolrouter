@@ -1,5 +1,5 @@
 """Agno adapter: `create_tool_router(tools)` returns `route_task` (and `find_tools`) as Agno `Function`s
-for an `Agent(tools=...)`. Needs `pip install "toolrouter[agno]"`."""
+for an `Agent(tools=...)`. Needs `pip install "tinyhumansai-toolrouter[agno]"`."""
 
 from __future__ import annotations
 

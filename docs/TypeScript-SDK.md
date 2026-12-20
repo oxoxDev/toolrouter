@@ -69,12 +69,16 @@ await router.route(session_id, {
   baseline: { context_tokens: 18234, frontier_reads: 2, input_usd_per_mtok: 3.0 },
 });
 
-router.savings(); // this process's routes, summed: tokens_saved, cost_saved_usd, net_saved_usd…
+router.savings(); // this process's routes, summed: tokens_saved, baseline_tokens, pct_saved, cost_saved_usd, net_saved_usd…
 await router.savingsReport({ days: 30 }); // the key's account, GET /savings
 ```
 
-`savingsLine(d)` formats one answer ("ToolRouter saved ~34.6K tokens (~$0.10
-est.) on this task"). Requests are tagged with a client name
+`savingsLine(d)` formats one answer ("ToolRouter saved ~34.6K tokens (92%, ~$0.10
+est.) on this task"). `pctSaved(x)` gives the percentage of any savings object, a
+`/savings` total or the session tally: the server's `pct_saved`, else computed from
+`tokens_saved` and the baseline (`undefined` when an older server's totals have
+no baseline). The session's `pct_saved` is `sum(tokens_saved) / sum(baseline_tokens)`,
+not an average of per-route percentages. Requests are tagged with a client name
 (`X-ToolRouter-Client`, default `sdk/<version>`; set `client` or
 `TOOLROUTER_CLIENT` to name yours) so the dashboard can break savings down per
 client.
@@ -85,7 +89,8 @@ client.
 npx -y -p @tinyhumansai/toolrouter toolrouter savings [--days N] [--json]
 ```
 
-Prints the account's savings over the last N days (default 30), per client.
+Prints the account's savings over the last N days (default 30), per client, with the
+percentage saved: "~38.4K tokens saved (92%), ~$0.12 est. …".
 
 ## MCP gateway
 

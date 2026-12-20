@@ -33,7 +33,7 @@ run at once; writes come back as a proposed call (`execute`: `reads` | `all` | `
 Each `route_task` answer ends with a line like
 
 ```text
-ToolRouter saved ~34.6K tokens (~$0.10 est.) on this task
+ToolRouter saved ~34.6K tokens (92%, ~$0.10 est.) on this task
 ```
 
 and the `savings` tool (ask "what has the tool router saved?") reports this session and the account's last N

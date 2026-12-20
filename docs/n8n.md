@@ -31,7 +31,7 @@ calls `route_task` first. Keep the bridge on loopback or behind your own auth: i
 
 ## Savings
 
-`route_task` answers end with `ToolRouter saved ~N tokens (~$X est.) on this task`; in route A the Code node builds the same
+`route_task` answers end with `ToolRouter saved ~N tokens (P%, ~$X est.) on this task`; in route A the Code node builds the same
 line from the response's `savings` object. Estimates; method: https://toolrouter.tinyhumans.ai/docs/Savings.
 
 ## Tested

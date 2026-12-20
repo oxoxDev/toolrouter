@@ -1,5 +1,5 @@
 """DSPy adapter: `create_tool_router(tools)` returns `route_task` (and `find_tools`) as `dspy.Tool`s for
-`dspy.ReAct(signature, tools=...)`. Needs `pip install "toolrouter[dspy]"`."""
+`dspy.ReAct(signature, tools=...)`. Needs `pip install "tinyhumansai-toolrouter[dspy]"`."""
 
 from __future__ import annotations
 

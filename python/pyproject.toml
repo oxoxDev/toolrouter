@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "toolrouter"
+name = "tinyhumansai-toolrouter"
 version = "0.2.0"
 description = "Python client for ToolRouter: route a task in plain words to the one tool call that does it, and see what it saves."
 readme = "README.md"

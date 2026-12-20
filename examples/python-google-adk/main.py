@@ -1,6 +1,6 @@
 """Google ADK + ToolRouter: the model sees `route_task` (and `find_tools`) instead of every tool.
 
-    pip install "toolrouter[google-adk]" litellm
+    pip install "tinyhumansai-toolrouter[google-adk]" litellm
     export TOOLROUTER_API_KEY=trk_...    # https://toolrouter.tinyhumans.ai/dashboard
     export OPENAI_API_KEY=...
     python main.py ["your task"]

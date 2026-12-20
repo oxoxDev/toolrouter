@@ -5,8 +5,9 @@ the one tool call that does it (or a question, or a hand-off to an agent), and s
 Standard library only; an adapter per agent framework is an optional extra.
 
 ```sh
-pip install toolrouter                   # client
-pip install "toolrouter[langchain]"      # + an adapter: langchain, crewai, openai-agents, pydantic-ai,
+# The PyPI distribution is `tinyhumansai-toolrouter`; you still `import toolrouter`.
+pip install tinyhumansai-toolrouter                   # client
+pip install "tinyhumansai-toolrouter[langchain]"      # + an adapter: langchain, crewai, openai-agents, pydantic-ai,
                                          #   llamaindex, autogen, google-adk, smolagents, agno, anthropic,
                                          #   openai, dspy (see Frameworks)
 export TOOLROUTER_API_KEY=trk_…          # https://toolrouter.tinyhumans.ai/dashboard
@@ -40,18 +41,18 @@ Every one has `create_tool_router(tools, **opts)` returning `(router tools, tool
 
 | Framework | Install | Module | Example | Docs |
 |---|---|---|---|---|
-| LangChain, LangGraph | `toolrouter[langchain]` | `toolrouter.langchain` | [python-langchain](../examples/python-langchain) | [page](../docs/LangChain-Python.md) |
-| CrewAI | `toolrouter[crewai]` | `toolrouter.crewai` | [python-crewai](../examples/python-crewai) | [page](../docs/CrewAI.md) |
-| OpenAI Agents SDK | `toolrouter[openai-agents]` | `toolrouter.openai_agents` | [python-openai-agents](../examples/python-openai-agents) | [page](../docs/OpenAI-Agents-Python.md) |
-| Pydantic AI | `toolrouter[pydantic-ai]` | `toolrouter.pydantic_ai` | [python-pydantic-ai](../examples/python-pydantic-ai) | [page](../docs/Pydantic-AI.md) |
-| LlamaIndex | `toolrouter[llamaindex]` | `toolrouter.llamaindex` | [python-llamaindex](../examples/python-llamaindex) | [page](../docs/LlamaIndex.md) |
-| AutoGen (AgentChat) | `toolrouter[autogen]` | `toolrouter.autogen` | [python-autogen](../examples/python-autogen) | [page](../docs/AutoGen.md) |
-| Google ADK | `toolrouter[google-adk]` | `toolrouter.google_adk` | [python-google-adk](../examples/python-google-adk) | [page](../docs/Google-ADK.md) |
-| smolagents | `toolrouter[smolagents]` | `toolrouter.smolagents` | [python-smolagents](../examples/python-smolagents) | [page](../docs/smolagents.md) |
-| Agno | `toolrouter[agno]` | `toolrouter.agno` | [python-agno](../examples/python-agno) | [page](../docs/Agno.md) |
-| Anthropic SDK | `toolrouter[anthropic]` | `toolrouter.anthropic` | [python-anthropic](../examples/python-anthropic) | [page](../docs/Anthropic-SDK-Python.md) |
-| OpenAI SDK | `toolrouter[openai]` | `toolrouter.openai` | [python-openai](../examples/python-openai) | [page](../docs/OpenAI-SDK-Python.md) |
-| DSPy | `toolrouter[dspy]` | `toolrouter.dspy` | [python-dspy](../examples/python-dspy) | [page](../docs/DSPy.md) |
+| LangChain, LangGraph | `tinyhumansai-toolrouter[langchain]` | `toolrouter.langchain` | [python-langchain](../examples/python-langchain) | [page](../docs/LangChain-Python.md) |
+| CrewAI | `tinyhumansai-toolrouter[crewai]` | `toolrouter.crewai` | [python-crewai](../examples/python-crewai) | [page](../docs/CrewAI.md) |
+| OpenAI Agents SDK | `tinyhumansai-toolrouter[openai-agents]` | `toolrouter.openai_agents` | [python-openai-agents](../examples/python-openai-agents) | [page](../docs/OpenAI-Agents-Python.md) |
+| Pydantic AI | `tinyhumansai-toolrouter[pydantic-ai]` | `toolrouter.pydantic_ai` | [python-pydantic-ai](../examples/python-pydantic-ai) | [page](../docs/Pydantic-AI.md) |
+| LlamaIndex | `tinyhumansai-toolrouter[llamaindex]` | `toolrouter.llamaindex` | [python-llamaindex](../examples/python-llamaindex) | [page](../docs/LlamaIndex.md) |
+| AutoGen (AgentChat) | `tinyhumansai-toolrouter[autogen]` | `toolrouter.autogen` | [python-autogen](../examples/python-autogen) | [page](../docs/AutoGen.md) |
+| Google ADK | `tinyhumansai-toolrouter[google-adk]` | `toolrouter.google_adk` | [python-google-adk](../examples/python-google-adk) | [page](../docs/Google-ADK.md) |
+| smolagents | `tinyhumansai-toolrouter[smolagents]` | `toolrouter.smolagents` | [python-smolagents](../examples/python-smolagents) | [page](../docs/smolagents.md) |
+| Agno | `tinyhumansai-toolrouter[agno]` | `toolrouter.agno` | [python-agno](../examples/python-agno) | [page](../docs/Agno.md) |
+| Anthropic SDK | `tinyhumansai-toolrouter[anthropic]` | `toolrouter.anthropic` | [python-anthropic](../examples/python-anthropic) | [page](../docs/Anthropic-SDK-Python.md) |
+| OpenAI SDK | `tinyhumansai-toolrouter[openai]` | `toolrouter.openai` | [python-openai](../examples/python-openai) | [page](../docs/OpenAI-SDK-Python.md) |
+| DSPy | `tinyhumansai-toolrouter[dspy]` | `toolrouter.dspy` | [python-dspy](../examples/python-dspy) | [page](../docs/DSPy.md) |
 
 ```python
 from toolrouter.langchain import create_tool_router     # or toolrouter.pydantic_ai, toolrouter.agno, ...
@@ -77,8 +78,9 @@ the user to confirm"), `kinds={"send_email": "write"}`, `k`, `api_key`, `base_ur
 
 Tools you route are tool definitions the model no longer carries in its prompt or reads on each step
 of a tool turn. The adapters measure them (about 4 characters per token), send that as the baseline
-with each route, and the router reports tokens saved and cost saved (est.). `agent` hand-backs count
-zero. Method: https://toolrouter.tinyhumans.ai/docs/Savings. More integrations:
+with each route, and the router reports tokens saved, the percentage saved and cost saved (est.).
+`agent` hand-backs count zero tokens saved; the percentage is `tokens_saved / (context_tokens * frontier_reads)`,
+and a tally's is the ratio of its sums. Method: https://toolrouter.tinyhumans.ai/docs/Savings. More integrations:
 https://toolrouter.tinyhumans.ai/docs/Integrations.
 
 ## Develop

@@ -5,7 +5,7 @@ you the two tool definitions and runs the `tool_use` blocks the model returns.
     text = router.run(client, "claude-haiku-4-5", [{"role": "user", "content": "weather in Paris?"}])
 
 or drive the loop yourself with `router.tools` and `router.run_tool_uses(response.content)`.
-Install the SDK with `pip install "toolrouter[anthropic]"`.
+Install the SDK with `pip install "tinyhumansai-toolrouter[anthropic]"`.
 """
 
 from __future__ import annotations

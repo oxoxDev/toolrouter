@@ -3,7 +3,10 @@
 Formula (https://toolrouter.tinyhumans.ai/docs/Savings):
   tokens_saved = max(0, context_tokens - replacement_tokens) * frontier_reads
   cost_saved   = tokens_saved * input_usd_per_mtok / 1e6
-Only `call` and `clarify` decisions count; an `agent` hand-back counts zero.
+  baseline_tokens = context_tokens * frontier_reads                (what the frontier would have read)
+  pct_saved    = tokens_saved / baseline_tokens * 100, one decimal (0 when the baseline is 0)
+Only `call` and `clarify` decisions count; an `agent` hand-back counts zero tokens saved. A tally's percentage
+is the ratio of its sums, never an average of per-route percentages.
 """
 
 from __future__ import annotations
@@ -140,6 +143,61 @@ def estimate_tokens(tools: List[Dict[str, Any]]) -> int:
     return -(-chars // 4)
 
 
+def pct_saved(s: Optional[Dict[str, Any]]) -> Optional[float]:
+    """The share of the baseline tokens that were saved, 0-100, one decimal.
+
+    Takes a route's `savings` object or a `/savings` total (or client entry). Uses the server's `pct_saved` when
+    present; otherwise `tokens_saved / baseline * 100` with the baseline being `baseline_tokens` or
+    `context_tokens * frontier_reads`. 0 when the baseline is 0; None when there is no baseline to compute from
+    (an older server's totals).
+    """
+    if not s:
+        return None
+    p = s.get("pct_saved")
+    if isinstance(p, (int, float)) and not isinstance(p, bool):
+        return float(p)
+    base = s.get("baseline_tokens")
+    if not isinstance(base, (int, float)):
+        ctx, reads = s.get("context_tokens"), s.get("frontier_reads")
+        base = ctx * reads if isinstance(ctx, (int, float)) and isinstance(reads, (int, float)) else None
+    if base is None:
+        return None
+    if base <= 0:
+        return 0.0
+    return int(1000 * (s.get("tokens_saved") or 0) / base + 0.5) / 10
+
+
+def format_pct(p: Optional[float]) -> str:
+    """`92%`, `8.4%`: whole percent from 10 up, one decimal below. Empty for None."""
+    if p is None:
+        return ""
+    return f"{round(p)}%" if p >= 10 else f"{round(p, 1):g}%"
+
+
+def _tokens(n: float) -> str:
+    v = round(n)
+    if abs(v) < 1000:
+        return str(v)
+    d, unit = (1e3, "K") if abs(v) < 1e6 else (1e6, "M") if abs(v) < 1e9 else (1e9, "B")
+    x = v / d
+    return f"{round(x) if abs(x) >= 100 else round(x, 1):g}{unit}"
+
+
+def _usd(v: float) -> str:
+    if not v:
+        return "$0.00"
+    a = abs(v)
+    return f"{'-' if v < 0 else ''}${a:.2f}" if a >= 0.01 else f"{'-' if v < 0 else ''}${float(f'{a:.2g}'):g}"
+
+
+def format_report(report: Dict[str, Any], days: int = 30) -> str:
+    """A `ToolRouter.savings()` report as text: "Last 30 days: ~1.2M tokens saved (77%), ~$3.70 est. over 40 routes"."""
+    t = report.get("total") or {}
+    pct = format_pct(pct_saved(t))
+    return (f"Last {days} day{'' if days == 1 else 's'}: ~{_tokens(t.get('tokens_saved') or 0)} tokens saved"
+            f"{f' ({pct})' if pct else ''}, ~{_usd(t.get('cost_saved_usd') or 0)} est. over {t.get('routes', 0)} routes")
+
+
 @dataclass
 class SavingsTally:
     routes: int = 0
@@ -147,6 +205,19 @@ class SavingsTally:
     context_tokens: int = 0
     tokens_saved: int = 0
     cost_saved_usd: float = 0.0
+    #: what the frontier would have read without the router: `context_tokens * frontier_reads`, summed over routes
+    baseline_tokens: int = 0
+
+    @property
+    def pct_saved(self) -> float:
+        """`tokens_saved / baseline_tokens * 100`, one decimal: the sums' ratio; 0 with no baseline."""
+        return pct_saved({"tokens_saved": self.tokens_saved, "baseline_tokens": self.baseline_tokens}) or 0.0
+
+    def summary(self) -> str:
+        """"3 routes, ~41.2K tokens saved (68%, ~$0.12 est.)"."""
+        pct = format_pct(self.pct_saved) if self.baseline_tokens > 0 else ""
+        return (f"{self.routes} route{'' if self.routes == 1 else 's'}, ~{_tokens(self.tokens_saved)} tokens saved "
+                f"({pct + ', ' if pct else ''}~{_usd(self.cost_saved_usd)} est.)")
 
 
 class RoutedToolset:
@@ -202,6 +273,9 @@ class RoutedToolset:
             cost = saved * self.price / 1e6
         self.tally.routes += 1
         self.tally.counted += 1 if counts else 0
+        ctx = sv.get("context_tokens", self.context_tokens)
+        reads = sv.get("frontier_reads", self.frontier_reads)
+        self.tally.baseline_tokens += int(ctx * reads)
         self.tally.tokens_saved += int(saved)
         self.tally.cost_saved_usd += float(cost)
         return self._act(d)
@@ -220,7 +294,7 @@ class RoutedToolset:
         return specs
 
     def stats(self) -> SavingsTally:
-        return SavingsTally(**self.tally.__dict__)
+        return SavingsTally(**self.tally.__dict__)  # a snapshot; `.pct_saved` is the sums' ratio
 
     def _act(self, d: Decision) -> str:
         if d.decision == "clarify":

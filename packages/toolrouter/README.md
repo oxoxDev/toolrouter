@@ -96,19 +96,19 @@ const d = await router.route(session_id, {
   // optional: what your model would read without the router (else the server estimates it from the session's tools)
   baseline: { context_tokens: 18_234, replacement_tokens: 910, frontier_reads: 2, frontier_model: "claude-sonnet-4-5", input_usd_per_mtok: 3 },
 });
-d.savings; // { basis, tokens_saved, cost_saved_usd, router_cost_usd, net_saved_usd, … }
+d.savings; // { basis, tokens_saved, pct_saved, cost_saved_usd, router_cost_usd, net_saved_usd, … }
 
-router.savings(); // this process: { routes, calls, clarify, agent, tokens_saved, cost_saved_usd, router_cost_usd, net_saved_usd }
+router.savings(); // this process: { routes, calls, clarify, agent, tokens_saved, baseline_tokens, pct_saved, cost_saved_usd, router_cost_usd, net_saved_usd }
 await router.savingsReport({ days: 30 }); // GET /savings: the API key's account, 1-90 days
 ```
 
 `savingsReport()` throws a `ToolRouterError` with code `savings_unavailable`
 on a router without `/savings` (Portal, older servers). `estimateTokens`,
-`toolDefinitionTokens`, `formatTokens`, `formatUsd` and `savingsLine` are
+`toolDefinitionTokens`, `formatTokens`, `formatUsd`, `pctSaved`, `formatPct` and `savingsLine` are
 exported for your own reporting.
 
 Every request carries `X-ToolRouter-Client: <name>/<version>` so the account's
-savings are split per client: `sdk/0.5.0` by default, `TOOLROUTER_CLIENT` or the
+savings are split per client: `sdk/0.5.1` by default, `TOOLROUTER_CLIENT` or the
 `client` option to change it.
 
 ```sh
@@ -181,7 +181,7 @@ token), `replacement_tokens` the same estimate over the gateway's own tools.
 Set `TOOLROUTER_FRONTIER_MODEL` (else `ANTHROPIC_MODEL` / `CLAUDE_MODEL`) and
 `TOOLROUTER_FRONTIER_INPUT_PRICE` (USD per million input tokens; default the
 server's $3) to describe your model. A `route_task` answer that saved something
-ends with `ToolRouter saved ~34.6K tokens (~$0.10 est.) on this task`.
+ends with `ToolRouter saved ~34.6K tokens (92%, ~$0.10 est.) on this task`.
 
 ```sh
 TOOLROUTER_API_KEY=trk_… npx -y -p @tinyhumansai/toolrouter toolrouter-mcp

@@ -57,7 +57,7 @@ Every route response carries `savings` (zeros for `agent`):
   "basis": "client",
   "context_tokens": 18234, "replacement_tokens": 910, "frontier_reads": 2,
   "input_usd_per_mtok": 3.0,
-  "tokens_saved": 34648, "cost_saved_usd": 0.103944,
+  "tokens_saved": 34648, "pct_saved": 95.0, "cost_saved_usd": 0.103944,
   "router_cost_usd": 0.0004, "net_saved_usd": 0.103544
 }
 ```
@@ -72,10 +72,14 @@ savings over the window.
   "from": "2026-11-21", "to": "2026-12-20",
   "total": { "requests": 0, "routes": 0, "calls": 0, "clarify": 0, "agent": 0,
              "tokens_saved": 0, "cost_saved_usd": 0, "net_saved_usd": 0,
-             "router_cost_usd": 0, "baseline_tokens": 0 },
-  "clients": { "claude-code": { "requests": 0, "routes": 0, "tokens_saved": 0, "cost_saved_usd": 0 } }
+             "router_cost_usd": 0, "baseline_tokens": 0, "pct_saved": 0 },
+  "clients": { "claude-code": { "requests": 0, "routes": 0, "tokens_saved": 0, "cost_saved_usd": 0,
+                                "baseline_tokens": 0, "pct_saved": 0 } }
 }
 ```
+
+`pct_saved` is `tokens_saved / baseline_tokens * 100` (one decimal, 0 when the
+baseline is 0); on a total it is the ratio of the sums. See [[Savings]].
 
 ## Billing errors
 

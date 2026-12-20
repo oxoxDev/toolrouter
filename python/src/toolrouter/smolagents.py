@@ -1,5 +1,5 @@
 """Hugging Face smolagents adapter: `create_tool_router(tools)` returns `route_task` (and `find_tools`) as
-smolagents `Tool`s for a `ToolCallingAgent` or `CodeAgent`. Needs `pip install "toolrouter[smolagents]"`."""
+smolagents `Tool`s for a `ToolCallingAgent` or `CodeAgent`. Needs `pip install "tinyhumansai-toolrouter[smolagents]"`."""
 
 from __future__ import annotations
 

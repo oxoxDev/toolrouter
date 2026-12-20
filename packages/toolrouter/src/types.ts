@@ -88,6 +88,11 @@ export interface Savings {
   frontier_reads: number;
   input_usd_per_mtok: number;
   tokens_saved: number;
+  /**
+   * `tokens_saved / (context_tokens * frontier_reads) * 100`, one decimal; 0 when that baseline is 0.
+   * Older servers omit it: use `pctSaved()`.
+   */
+  pct_saved?: number;
   /** Gross: `tokens_saved * input_usd_per_mtok / 1e6`. */
   cost_saved_usd: number;
   /** What the router charged for the request. */
@@ -107,8 +112,10 @@ export interface SavingsTotals {
   cost_saved_usd: number;
   net_saved_usd: number;
   router_cost_usd: number;
-  /** What the frontier model would have read: `context_tokens * frontier_reads`, summed. */
-  baseline_tokens: number;
+  /** What the frontier model would have read: `context_tokens * frontier_reads`, summed. Older servers omit it. */
+  baseline_tokens?: number;
+  /** `tokens_saved / baseline_tokens * 100`, one decimal. Older servers omit it: use `pctSaved()`. */
+  pct_saved?: number;
 }
 
 /** One client's share of a savings report. */
@@ -117,6 +124,8 @@ export interface ClientSavings {
   routes: number;
   tokens_saved: number;
   cost_saved_usd: number;
+  baseline_tokens?: number;
+  pct_saved?: number;
 }
 
 /** `GET /savings?days=N`: the API key's account over the last N days. */

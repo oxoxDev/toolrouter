@@ -4,20 +4,55 @@
   "description": "Put Genkit tools behind the ToolRouter: one route_task tool instead of the whole catalog.",
   "license": "MIT",
   "type": "module",
-  "repository": { "type": "git", "url": "git+https://github.com/tinyhumansai/toolrouter.git", "directory": "packages/genkit" },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tinyhumansai/toolrouter.git",
+    "directory": "packages/genkit"
+  },
   "homepage": "https://github.com/tinyhumansai/toolrouter/tree/main/packages/genkit#readme",
-  "keywords": ["tool-router", "agents", "tools", "genkit"],
-  "engines": { "node": ">=20" },
-  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
-  "files": ["dist", "src", "README.md"],
-  "publishConfig": { "access": "public" },
+  "keywords": [
+    "tool-router",
+    "agents",
+    "tools",
+    "genkit"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "test:live": "LIVE=1 vitest run test/live.test.ts"
   },
-  "dependencies": { "@tinyhumansai/toolrouter": "workspace:*" },
-  "peerDependencies": { "genkit": ">=1.0.0" },
-  "devDependencies": { "genkit": "^1.45.0", "@genkit-ai/compat-oai": "^1.45.0", "@tinyhumansai/toolrouter-testkit": "workspace:*", "@types/node": "^26.6.12", "typescript": "^7.1.2", "vitest": "^5.1.2" }
+  "dependencies": {
+    "@tinyhumansai/toolrouter": "workspace:^"
+  },
+  "peerDependencies": {
+    "genkit": ">=1.0.0"
+  },
+  "devDependencies": {
+    "genkit": "^1.45.0",
+    "@genkit-ai/compat-oai": "^1.45.0",
+    "@tinyhumansai/toolrouter-testkit": "workspace:*",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
 }

@@ -6,7 +6,7 @@ the tool for the task and fills its arguments, and the adapter runs your own too
 ## Install
 
 ```sh
-pip install "toolrouter[crewai]"
+pip install "tinyhumansai-toolrouter[crewai]"
 export TOOLROUTER_API_KEY=trk_...      # from the dashboard
 ```
 

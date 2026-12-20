@@ -63,5 +63,5 @@ test("zapier code step (code-by-zapier.js) routes against the live router over t
   assert.equal(out.decision, "call");
   assert.equal(out.tool, "gmail_send");
   assert.equal(JSON.parse(out.argsJson).to, "bob@acme.com");
-  assert.match(out.savings_line, /^ToolRouter saved ~\d+ tokens/);
+  assert.match(out.savings_line, /^ToolRouter saved ~\d+ tokens \(\d+(\.\d)?%, /);
 });

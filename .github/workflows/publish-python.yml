@@ -1,0 +1,34 @@
+name: publish-python
+# Publishes the Python SDK (distribution tinyhumansai-toolrouter, import name
+# toolrouter) to PyPI when a py-v* tag is pushed (e.g. py-v0.2.0), with PyPI
+# trusted publishing: GitHub's OIDC token, no API token secret. The PyPI
+# project's trusted publisher (or, before the first release, a pending
+# publisher) must name this repo, this file and the `pypi` environment.
+on:
+  push:
+    tags: ["py-v*"]
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/tinyhumansai-toolrouter/
+    permissions:
+      id-token: write # OIDC token for trusted publishing
+    defaults:
+      run:
+        working-directory: python
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Tag matches package version
+        run: |
+          v=$(python3 -c "import tomllib;print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
+          [ "py-v$v" = "$GITHUB_REF_NAME" ] || { echo "tag $GITHUB_REF_NAME != package version py-v$v"; exit 1; }
+      - run: uv run --with pytest python -m pytest -q
+      - run: uv build
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: python/dist

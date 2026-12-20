@@ -4,7 +4,7 @@
 instead of the tool definitions, ToolRouter picks the tool and fills its arguments, and your code runs it.
 
 ```sh
-pip install "toolrouter[agno]"
+pip install "tinyhumansai-toolrouter[agno]"
 export TOOLROUTER_API_KEY=trk_...   # https://toolrouter.tinyhumans.ai/dashboard
 export OPENAI_API_KEY=...
 python main.py "What's the weather in Paris?"

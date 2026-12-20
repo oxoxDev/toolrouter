@@ -10,7 +10,7 @@ from .client import (
     resolve_base_url,
 )
 from .savings import (Hidden, RoutedToolset, RouterToolSpec, SavingsTally, callable_to_hidden, estimate_tokens,
-                      to_hidden)
+                      format_pct, format_report, pct_saved, to_hidden)
 
 __all__ = [
     "DEFAULT_BASE_URL",
@@ -25,6 +25,9 @@ __all__ = [
     "ToolRouterError",
     "callable_to_hidden",
     "estimate_tokens",
+    "format_pct",
+    "format_report",
+    "pct_saved",
     "to_hidden",
     "resolve_base_url",
 ]

@@ -7,7 +7,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 sys.path.insert(0, os.path.dirname(__file__))
 
 from fakes import FakeTransport  # noqa: E402
-from toolrouter import Hidden, RoutedToolset, RouterSession, ToolRouter, ToolRouterError, estimate_tokens, resolve_base_url  # noqa: E402
+from toolrouter import (Decision, Hidden, RoutedToolset, RouterSession, ToolRouter, ToolRouterError, estimate_tokens,  # noqa: E402
+                        format_pct, format_report, pct_saved, resolve_base_url)
 
 SCHEMA = {"type": "object", "properties": {"city": {"type": "string"}}, "required": ["city"]}
 
@@ -65,6 +66,42 @@ class CoreTests(unittest.TestCase):
         ts.route("weather")
         self.assertEqual(ts.stats().tokens_saved, 1234)
         self.assertEqual(ts.stats().cost_saved_usd, 0.5)
+
+    def test_tally_pct_is_ratio_of_sums_and_falls_back_when_server_omits_it(self):
+        ts, _, _ = toolset({"decision": "call", "tool": "get_weather", "args": {"city": "x"}, "kind": "read",
+                            "savings": {"tokens_saved": 100, "context_tokens": 100, "frontier_reads": 1}})
+        ts.route("a")
+        ts.session.route = lambda *a, **k: Decision.from_json(
+            {"decision": "agent", "savings": {"tokens_saved": 0, "context_tokens": 900, "frontier_reads": 1}})
+        ts.route("b")
+        s = ts.stats()
+        self.assertEqual((s.tokens_saved, s.baseline_tokens, s.pct_saved), (100, 1000, 10.0))  # not (100 + 0) / 2
+        self.assertEqual(s.summary(), "2 routes, ~100 tokens saved (10%, ~$0.0003 est.)")
+
+    def test_local_fallback_tally_has_a_baseline(self):
+        ts, _, _ = toolset({"decision": "call", "tool": "get_weather", "args": {"city": "x"}, "kind": "read"})
+        ts.route("a")
+        s = ts.stats()
+        self.assertEqual(s.baseline_tokens, ts.context_tokens * 2)
+        self.assertEqual(s.pct_saved, pct_saved({"tokens_saved": s.tokens_saved, "baseline_tokens": s.baseline_tokens}))
+
+    def test_pct_saved_helper(self):
+        self.assertEqual(pct_saved({"pct_saved": 12.3, "tokens_saved": 1, "baseline_tokens": 1}), 12.3)
+        self.assertEqual(pct_saved({"tokens_saved": 34648, "baseline_tokens": 36468}), 95.0)
+        self.assertEqual(pct_saved({"tokens_saved": 34648, "context_tokens": 18234, "frontier_reads": 2}), 95.0)
+        self.assertEqual(pct_saved({"tokens_saved": 1, "baseline_tokens": 3}), 33.3)
+        self.assertEqual(pct_saved({"tokens_saved": 0, "baseline_tokens": 0}), 0.0)
+        self.assertIsNone(pct_saved({"tokens_saved": 500}))
+        self.assertIsNone(pct_saved(None))
+        self.assertEqual([format_pct(p) for p in (95.0, 77.2, 4.9, 0.0, None)], ["95%", "77%", "4.9%", "0%", ""])
+
+    def test_format_report_with_and_without_server_pct(self):
+        total = {"tokens_saved": 1_234_567, "cost_saved_usd": 3.7, "routes": 40, "baseline_tokens": 1_600_000}
+        self.assertEqual(format_report({"total": {**total, "pct_saved": 77.2}}),
+                         "Last 30 days: ~1.2M tokens saved (77%), ~$3.70 est. over 40 routes")
+        self.assertIn("(77%)", format_report({"total": total}, 7))  # older server: from baseline_tokens
+        no_baseline = {k: v for k, v in total.items() if k != "baseline_tokens"}
+        self.assertNotIn("%", format_report({"total": no_baseline}))
 
     def test_agent_counts_zero_and_clarify_asks(self):
         ts, _, _ = toolset({"decision": "agent", "tools": ["send_email"]})

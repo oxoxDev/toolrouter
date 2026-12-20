@@ -271,7 +271,7 @@ importers:
   packages/ai-sdk:
     dependencies:
       '@tinyhumansai/toolrouter':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../toolrouter
     devDependencies:
       '@ai-sdk/openai-compatible':
@@ -299,7 +299,7 @@ importers:
   packages/anthropic:
     dependencies:
       '@tinyhumansai/toolrouter':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../toolrouter
     devDependencies:
       '@anthropic-ai/sdk':
@@ -321,7 +321,7 @@ importers:
   packages/genkit:
     dependencies:
       '@tinyhumansai/toolrouter':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../toolrouter
     devDependencies:
       '@genkit-ai/compat-oai':
@@ -346,7 +346,7 @@ importers:
   packages/google-genai:
     dependencies:
       '@tinyhumansai/toolrouter':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../toolrouter
     devDependencies:
       '@google/genai':
@@ -368,7 +368,7 @@ importers:
   packages/langchain:
     dependencies:
       '@tinyhumansai/toolrouter':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../toolrouter
     devDependencies:
       '@langchain/core':
@@ -402,7 +402,7 @@ importers:
   packages/llamaindex:
     dependencies:
       '@tinyhumansai/toolrouter':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../toolrouter
     devDependencies:
       '@llamaindex/core':
@@ -436,7 +436,7 @@ importers:
   packages/mastra:
     dependencies:
       '@tinyhumansai/toolrouter':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../toolrouter
     devDependencies:
       '@ai-sdk/openai-compatible':
@@ -467,7 +467,7 @@ importers:
   packages/openai-agents:
     dependencies:
       '@tinyhumansai/toolrouter':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../toolrouter
     devDependencies:
       '@openai/agents':
