@@ -58,20 +58,6 @@ Your account keeps the running total, shown in
 `toolrouter savings`, and by `/toolrouter:savings` in Claude Code.
 [How savings are estimated](https://toolrouter.tinyhumans.ai/docs/Savings).
 
-## Screenshots
-
-**What your frontier model reads on every call, before and after** (measured on a 43-tool benchmark)
-
-<img src=".github/assets/context.png" alt="Prompt per frontier call: 13.6K tokens today, 3.7K with ToolRouter (−73%)" width="820">
-
-**Analytics: % saved, tokens and cost saved, per day and per client** (illustrative data)
-
-<img src=".github/assets/analytics.png" alt="The dashboard's Analytics page: 84% saved, tokens saved, cost saved, decision mix and savings by client" width="820">
-
-**Every integration, with its install line and a savings estimate**
-
-<img src=".github/assets/integrations.png" alt="The integrations section of toolrouter.tinyhumans.ai" width="820">
-
 ## Get started
 
 Sign in at [toolrouter.tinyhumans.ai](https://toolrouter.tinyhumans.ai/dashboard)
