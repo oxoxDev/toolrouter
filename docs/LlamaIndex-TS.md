@@ -1,11 +1,11 @@
 # LlamaIndex.TS
 
-`@tinyhumansai/toolrouter-llamaindex`: keep your LlamaIndex.TS tools out of the model's prompt. The agent gets
+`@tinyhumansai/toolrouter/llamaindex`: keep your LlamaIndex.TS tools out of the model's prompt. The agent gets
 `route_task` (and `find_tools`); the router picks the right tool, fills its arguments, and the adapter
 runs it with your own code.
 
 ```sh
-pnpm add @tinyhumansai/toolrouter-llamaindex @llamaindex/core @llamaindex/workflow
+pnpm add @tinyhumansai/toolrouter @llamaindex/core @llamaindex/workflow
 export TOOLROUTER_API_KEY=trk_…   # https://toolrouter.tinyhumans.ai/dashboard
 ```
 
@@ -13,7 +13,7 @@ export TOOLROUTER_API_KEY=trk_…   # https://toolrouter.tinyhumans.ai/dashboard
 
 ```ts
 import { agent } from "@llamaindex/workflow";
-import { createToolRouter } from "@tinyhumansai/toolrouter-llamaindex";
+import { createToolRouter } from "@tinyhumansai/toolrouter/llamaindex";
 
 const { tools, stats } = createToolRouter(myTools); // myTools: FunctionTool[]
 const workflow = agent({ llm, tools }); // route_task + find_tools instead of myTools
@@ -26,7 +26,7 @@ The adapter returns `FunctionTool`s, so it works with `agent()`, `multiAgent()` 
 ## Options
 
 `execute` (`"all"`, `"reads"`, `"none"`), `kinds`, `findTools`, `k`, `apiKey`, `baseUrl`, `fetch`,
-`onRoute`. The adapter sends `X-ToolRouter-Client: llamaindex/0.1.0`.
+`onRoute`. The adapter sends `X-ToolRouter-Client: llamaindex/<version>`.
 
 ## What you save
 

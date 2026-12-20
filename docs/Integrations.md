@@ -33,7 +33,8 @@ The [[Claude Code plugin|Claude-Code-Plugin]] is a full plugin. The others run
 
 ## TypeScript
 
-Core client: [[TypeScript SDK|TypeScript-SDK]]. Adapters are `@tinyhumansai/toolrouter-<framework>`.
+Core client: [[TypeScript SDK|TypeScript-SDK]]. Every adapter ships in the same npm package, as a
+subpath: `@tinyhumansai/toolrouter/<framework>` (`pnpm add @tinyhumansai/toolrouter` plus the framework).
 
 | Framework | What leaves the prompt |
 |---|---|

@@ -1,7 +1,7 @@
 // Route two Genkit tools with ToolRouter. Needs TOOLROUTER_API_KEY; no LLM key.
 //   TOOLROUTER_API_KEY=trk_… pnpm --filter toolrouter-example-genkit start
 import { genkit, z } from "genkit";
-import { createToolRouter } from "@tinyhumansai/toolrouter-genkit";
+import { createToolRouter } from "@tinyhumansai/toolrouter/genkit";
 
 const ai = genkit({});
 

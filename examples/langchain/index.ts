@@ -2,7 +2,7 @@
 //   TOOLROUTER_API_KEY=trk_… pnpm --filter toolrouter-example-langchain start
 import { DynamicStructuredTool } from "@langchain/core/tools";
 import { z } from "zod";
-import { createToolRouter } from "@tinyhumansai/toolrouter-langchain";
+import { createToolRouter } from "@tinyhumansai/toolrouter/langchain";
 
 const tools = [
   new DynamicStructuredTool({

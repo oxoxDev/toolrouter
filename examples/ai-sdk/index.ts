@@ -2,7 +2,7 @@
 //   TOOLROUTER_API_KEY=trk_… pnpm --filter toolrouter-example-ai-sdk start
 import { tool } from "ai";
 import { z } from "zod";
-import { createToolRouter } from "@tinyhumansai/toolrouter-ai-sdk";
+import { createToolRouter } from "@tinyhumansai/toolrouter/ai-sdk";
 
 const tools = {
   get_weather: tool({

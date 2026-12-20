@@ -168,9 +168,9 @@ importers:
 
   examples/ai-sdk:
     dependencies:
-      '@tinyhumansai/toolrouter-ai-sdk':
+      '@tinyhumansai/toolrouter':
         specifier: workspace:*
-        version: link:../../packages/ai-sdk
+        version: link:../../packages/toolrouter
       ai:
         specifier: ^7.1.15
         version: 7.1.15(zod@4.6.7)
@@ -183,18 +183,18 @@ importers:
       '@anthropic-ai/sdk':
         specifier: ^1.23.0
         version: 1.23.0(zod@4.6.7)
-      '@tinyhumansai/toolrouter-anthropic':
+      '@tinyhumansai/toolrouter':
         specifier: workspace:*
-        version: link:../../packages/anthropic
+        version: link:../../packages/toolrouter
 
   examples/genkit:
     dependencies:
       '@genkit-ai/compat-oai':
         specifier: ^1.45.0
         version: 1.45.0(genkit@1.45.0(@google-cloud/firestore@7.11.6)(firebase-admin@14.7.0))(ws@8.23.4)(zod@4.6.7)
-      '@tinyhumansai/toolrouter-genkit':
+      '@tinyhumansai/toolrouter':
         specifier: workspace:*
-        version: link:../../packages/genkit
+        version: link:../../packages/toolrouter
       genkit:
         specifier: ^1.45.0
         version: 1.45.0(@google-cloud/firestore@7.11.6)(firebase-admin@14.7.0)
@@ -207,18 +207,18 @@ importers:
       '@google/genai':
         specifier: ^3.12.0
         version: 3.12.0(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.9)(zod@4.6.7))
-      '@tinyhumansai/toolrouter-google-genai':
+      '@tinyhumansai/toolrouter':
         specifier: workspace:*
-        version: link:../../packages/google-genai
+        version: link:../../packages/toolrouter
 
   examples/langchain:
     dependencies:
       '@langchain/core':
         specifier: ^1.5.6
         version: 1.5.6(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.9)(zod@4.6.7))(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.52.1(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@1.25.1(@opentelemetry/api@1.9.1))(openai@7.79.0(google-auth-library@11.4.1)(undici@6.29.2)(ws@8.23.4)(zod@4.6.7))(ws@8.23.4)
-      '@tinyhumansai/toolrouter-langchain':
+      '@tinyhumansai/toolrouter':
         specifier: workspace:*
-        version: link:../../packages/langchain
+        version: link:../../packages/toolrouter
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -231,9 +231,9 @@ importers:
       '@llamaindex/workflow':
         specifier: ^1.1.25
         version: 1.1.25(@llamaindex/core@0.6.23)(@llamaindex/env@0.1.31)(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.9)(zod@4.6.7))(hono@4.13.27)(zod@4.6.7)
-      '@tinyhumansai/toolrouter-llamaindex':
+      '@tinyhumansai/toolrouter':
         specifier: workspace:*
-        version: link:../../packages/llamaindex
+        version: link:../../packages/toolrouter
       llamaindex:
         specifier: ^0.12.1
         version: 0.12.1(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.9)(zod@4.6.7))(hono@4.13.27)(tree-sitter@0.22.4)(web-tree-sitter@0.24.7)(zod@4.6.7)
@@ -249,9 +249,9 @@ importers:
       '@mastra/core':
         specifier: ^1.91.0
         version: 1.91.0(@grpc/grpc-js@1.14.7)(@opentelemetry/api@1.9.1)(ai@7.1.15(zod@4.6.7))(express@5.3.0)(zod@4.6.7)
-      '@tinyhumansai/toolrouter-mastra':
+      '@tinyhumansai/toolrouter':
         specifier: workspace:*
-        version: link:../../packages/mastra
+        version: link:../../packages/toolrouter
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -261,116 +261,31 @@ importers:
       '@openai/agents':
         specifier: ^0.24.0
         version: 0.24.0(google-auth-library@11.4.1)(undici@6.29.2)(ws@8.23.4)(zod@4.6.7)
-      '@tinyhumansai/toolrouter-openai-agents':
+      '@tinyhumansai/toolrouter':
         specifier: workspace:*
-        version: link:../../packages/openai-agents
+        version: link:../../packages/toolrouter
       zod:
         specifier: ^4.6.7
         version: 4.6.7
 
-  packages/ai-sdk:
+  packages/toolrouter:
     dependencies:
-      '@tinyhumansai/toolrouter':
-        specifier: workspace:^
-        version: link:../toolrouter
+      '@modelcontextprotocol/sdk':
+        specifier: ^1.32.3
+        version: 1.32.3(@cfworker/json-schema@4.1.9)(zod@4.6.7)
     devDependencies:
       '@ai-sdk/openai-compatible':
         specifier: ^3.0.109
         version: 3.0.109(zod@4.6.7)
-      '@tinyhumansai/toolrouter-testkit':
-        specifier: workspace:*
-        version: link:../testkit
-      '@types/node':
-        specifier: ^26.6.12
-        version: 26.6.12
-      ai:
-        specifier: ^7.1.15
-        version: 7.1.15(zod@4.6.7)
-      typescript:
-        specifier: ^7.1.2
-        version: 7.1.2
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(yaml@2.9.1))
-      zod:
-        specifier: ^4.6.7
-        version: 4.6.7
-
-  packages/anthropic:
-    dependencies:
-      '@tinyhumansai/toolrouter':
-        specifier: workspace:^
-        version: link:../toolrouter
-    devDependencies:
       '@anthropic-ai/sdk':
         specifier: ^1.23.0
         version: 1.23.0(zod@4.6.7)
-      '@tinyhumansai/toolrouter-testkit':
-        specifier: workspace:*
-        version: link:../testkit
-      '@types/node':
-        specifier: ^26.6.12
-        version: 26.6.12
-      typescript:
-        specifier: ^7.1.2
-        version: 7.1.2
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(yaml@2.9.1))
-
-  packages/genkit:
-    dependencies:
-      '@tinyhumansai/toolrouter':
-        specifier: workspace:^
-        version: link:../toolrouter
-    devDependencies:
       '@genkit-ai/compat-oai':
         specifier: ^1.45.0
         version: 1.45.0(genkit@1.45.0(@google-cloud/firestore@7.11.6)(firebase-admin@14.7.0))(ws@8.23.4)(zod@4.6.7)
-      '@tinyhumansai/toolrouter-testkit':
-        specifier: workspace:*
-        version: link:../testkit
-      '@types/node':
-        specifier: ^26.6.12
-        version: 26.6.12
-      genkit:
-        specifier: ^1.45.0
-        version: 1.45.0(@google-cloud/firestore@7.11.6)(firebase-admin@14.7.0)
-      typescript:
-        specifier: ^7.1.2
-        version: 7.1.2
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(yaml@2.9.1))
-
-  packages/google-genai:
-    dependencies:
-      '@tinyhumansai/toolrouter':
-        specifier: workspace:^
-        version: link:../toolrouter
-    devDependencies:
       '@google/genai':
         specifier: ^3.12.0
         version: 3.12.0(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.9)(zod@4.6.7))
-      '@tinyhumansai/toolrouter-testkit':
-        specifier: workspace:*
-        version: link:../testkit
-      '@types/node':
-        specifier: ^26.6.12
-        version: 26.6.12
-      typescript:
-        specifier: ^7.1.2
-        version: 7.1.2
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(yaml@2.9.1))
-
-  packages/langchain:
-    dependencies:
-      '@tinyhumansai/toolrouter':
-        specifier: workspace:^
-        version: link:../toolrouter
-    devDependencies:
       '@langchain/core':
         specifier: ^1.5.6
         version: 1.5.6(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.9)(zod@4.6.7))(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.52.1(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@1.25.1(@opentelemetry/api@1.9.1))(openai@7.79.0(google-auth-library@11.4.1)(undici@6.29.2)(ws@8.23.4)(zod@4.6.7))(ws@8.23.4)
@@ -380,31 +295,6 @@ importers:
       '@langchain/openai':
         specifier: ^1.9.0
         version: 1.9.0(@langchain/core@1.5.6(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.9)(zod@4.6.7))(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.52.1(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@1.25.1(@opentelemetry/api@1.9.1))(openai@7.79.0(google-auth-library@11.4.1)(undici@6.29.2)(ws@8.23.4)(zod@4.6.7))(ws@8.23.4))(google-auth-library@11.4.1)(undici@6.29.2)(ws@8.23.4)
-      '@tinyhumansai/toolrouter-testkit':
-        specifier: workspace:*
-        version: link:../testkit
-      '@types/node':
-        specifier: ^26.6.12
-        version: 26.6.12
-      langchain:
-        specifier: ^1.6.13
-        version: 1.6.13(@langchain/core@1.5.6(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.9)(zod@4.6.7))(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.52.1(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@1.25.1(@opentelemetry/api@1.9.1))(openai@7.79.0(google-auth-library@11.4.1)(undici@6.29.2)(ws@8.23.4)(zod@4.6.7))(ws@8.23.4))(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.9)(zod@4.6.7))(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.52.1(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@1.25.1(@opentelemetry/api@1.9.1))(openai@7.79.0(google-auth-library@11.4.1)(undici@6.29.2)(ws@8.23.4)(zod@4.6.7))(ws@8.23.4)
-      typescript:
-        specifier: ^7.1.2
-        version: 7.1.2
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(yaml@2.9.1))
-      zod:
-        specifier: ^4.6.7
-        version: 4.6.7
-
-  packages/llamaindex:
-    dependencies:
-      '@tinyhumansai/toolrouter':
-        specifier: workspace:^
-        version: link:../toolrouter
-    devDependencies:
       '@llamaindex/core':
         specifier: 0.6.23
         version: 0.6.23
@@ -414,71 +304,27 @@ importers:
       '@llamaindex/workflow':
         specifier: ^1.1.25
         version: 1.1.25(@llamaindex/core@0.6.23)(@llamaindex/env@0.1.31)(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.9)(zod@4.6.7))(hono@4.13.27)(zod@4.6.7)
-      '@tinyhumansai/toolrouter-testkit':
-        specifier: workspace:*
-        version: link:../testkit
-      '@types/node':
-        specifier: ^26.6.12
-        version: 26.6.12
-      llamaindex:
-        specifier: ^0.12.1
-        version: 0.12.1(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.9)(zod@4.6.7))(hono@4.13.27)(tree-sitter@0.22.4)(web-tree-sitter@0.24.7)(zod@4.6.7)
-      typescript:
-        specifier: ^7.1.2
-        version: 7.1.2
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(yaml@2.9.1))
-      zod:
-        specifier: ^4.6.7
-        version: 4.6.7
-
-  packages/mastra:
-    dependencies:
-      '@tinyhumansai/toolrouter':
-        specifier: workspace:^
-        version: link:../toolrouter
-    devDependencies:
-      '@ai-sdk/openai-compatible':
-        specifier: ^3.0.109
-        version: 3.0.109(zod@4.6.7)
       '@mastra/core':
         specifier: ^1.91.0
         version: 1.91.0(@grpc/grpc-js@1.14.7)(@opentelemetry/api@1.9.1)(ai@7.1.15(zod@4.6.7))(express@5.3.0)(zod@4.6.7)
-      '@tinyhumansai/toolrouter-testkit':
-        specifier: workspace:*
-        version: link:../testkit
+      '@openai/agents':
+        specifier: ^0.24.0
+        version: 0.24.0(google-auth-library@11.4.1)(undici@6.29.2)(ws@8.23.4)(zod@4.6.7)
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
       ai:
         specifier: ^7.1.15
         version: 7.1.15(zod@4.6.7)
-      typescript:
-        specifier: ^7.1.2
-        version: 7.1.2
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(yaml@2.9.1))
-      zod:
-        specifier: ^4.6.7
-        version: 4.6.7
-
-  packages/openai-agents:
-    dependencies:
-      '@tinyhumansai/toolrouter':
-        specifier: workspace:^
-        version: link:../toolrouter
-    devDependencies:
-      '@openai/agents':
-        specifier: ^0.24.0
-        version: 0.24.0(google-auth-library@11.4.1)(undici@6.29.2)(ws@8.23.4)(zod@4.6.7)
-      '@tinyhumansai/toolrouter-testkit':
-        specifier: workspace:*
-        version: link:../testkit
-      '@types/node':
-        specifier: ^26.6.12
-        version: 26.6.12
+      genkit:
+        specifier: ^1.45.0
+        version: 1.45.0(@google-cloud/firestore@7.11.6)(firebase-admin@14.7.0)
+      langchain:
+        specifier: ^1.6.13
+        version: 1.6.13(@langchain/core@1.5.6(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.9)(zod@4.6.7))(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.52.1(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@1.25.1(@opentelemetry/api@1.9.1))(openai@7.79.0(google-auth-library@11.4.1)(undici@6.29.2)(ws@8.23.4)(zod@4.6.7))(ws@8.23.4))(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.9)(zod@4.6.7))(@opentelemetry/api@1.9.1)(@opentelemetry/exporter-trace-otlp-proto@0.52.1(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@1.25.1(@opentelemetry/api@1.9.1))(openai@7.79.0(google-auth-library@11.4.1)(undici@6.29.2)(ws@8.23.4)(zod@4.6.7))(ws@8.23.4)
+      llamaindex:
+        specifier: ^0.12.1
+        version: 0.12.1(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.9)(zod@4.6.7))(hono@4.13.27)(tree-sitter@0.22.4)(web-tree-sitter@0.24.7)(zod@4.6.7)
       openai:
         specifier: ^7.79.0
         version: 7.79.0(google-auth-library@11.4.1)(undici@6.29.2)(ws@8.23.4)(zod@4.6.7)
@@ -491,34 +337,6 @@ importers:
       zod:
         specifier: ^4.6.7
         version: 4.6.7
-
-  packages/testkit:
-    devDependencies:
-      '@types/node':
-        specifier: ^26.6.12
-        version: 26.6.12
-      typescript:
-        specifier: ^7.1.2
-        version: 7.1.2
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(yaml@2.9.1))
-
-  packages/toolrouter:
-    dependencies:
-      '@modelcontextprotocol/sdk':
-        specifier: ^1.32.3
-        version: 1.32.3(@cfworker/json-schema@4.1.9)(zod@4.6.7)
-    devDependencies:
-      '@types/node':
-        specifier: ^26.6.12
-        version: 26.6.12
-      typescript:
-        specifier: ^7.1.2
-        version: 7.1.2
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(yaml@2.9.1))
 
 packages:
 

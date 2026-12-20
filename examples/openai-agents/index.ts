@@ -2,7 +2,7 @@
 //   TOOLROUTER_API_KEY=trk_… pnpm --filter toolrouter-example-openai-agents start
 import { RunContext, tool } from "@openai/agents";
 import { z } from "zod";
-import { createToolRouter } from "@tinyhumansai/toolrouter-openai-agents";
+import { createToolRouter } from "@tinyhumansai/toolrouter/openai-agents";
 
 const tools = [
   tool({

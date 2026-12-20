@@ -1,12 +1,12 @@
 # OpenAI Agents SDK (JS)
 
-`@tinyhumansai/toolrouter-openai-agents`: keep your function tools out of the agent's prompt. The agent
+`@tinyhumansai/toolrouter/openai-agents`: keep your function tools out of the agent's prompt. The agent
 gets `route_task` (and `find_tools`); the router picks the right tool, fills its arguments, and the
 adapter runs it with your own code. Only function tools are routed; hosted tools (web search, MCP)
 stay as they are.
 
 ```sh
-pnpm add @tinyhumansai/toolrouter-openai-agents @openai/agents zod
+pnpm add @tinyhumansai/toolrouter @openai/agents zod
 export TOOLROUTER_API_KEY=trk_…   # https://toolrouter.tinyhumans.ai/dashboard
 ```
 
@@ -14,7 +14,7 @@ export TOOLROUTER_API_KEY=trk_…   # https://toolrouter.tinyhumans.ai/dashboard
 
 ```ts
 import { Agent, run } from "@openai/agents";
-import { createToolRouter } from "@tinyhumansai/toolrouter-openai-agents";
+import { createToolRouter } from "@tinyhumansai/toolrouter/openai-agents";
 
 const { tools, stats } = createToolRouter(myTools); // myTools: tool() function tools
 const agent = new Agent({ name: "Assistant", instructions: "Use route_task for anything the tools can do.", tools });
@@ -25,7 +25,7 @@ console.log(result.finalOutput, stats());
 ## Options
 
 `execute` (`"all"`, `"reads"`, `"none"`), `kinds`, `findTools`, `k`, `apiKey`, `baseUrl`, `fetch`,
-`onRoute`. The adapter sends `X-ToolRouter-Client: openai-agents/0.1.0`.
+`onRoute`. The adapter sends `X-ToolRouter-Client: openai-agents/<version>`.
 
 ## What you save
 

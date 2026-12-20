@@ -1,9 +1,9 @@
 # Google Gen AI SDK
 
-`@tinyhumansai/toolrouter-google-genai` puts your Google Gen AI SDK tools behind the router. The model sees `route_task` (and `find_tools`) instead of the whole catalog; the router picks the tool and fills its arguments, and your own code runs it. Node 20+, ESM only.
+`@tinyhumansai/toolrouter/google-genai` puts your Google Gen AI SDK tools behind the router. The model sees `route_task` (and `find_tools`) instead of the whole catalog; the router picks the tool and fills its arguments, and your own code runs it. Node 20+, ESM only.
 
 ```sh
-pnpm add @tinyhumansai/toolrouter-google-genai @google/genai
+pnpm add @tinyhumansai/toolrouter @google/genai
 export TOOLROUTER_API_KEY=trk_…   # https://toolrouter.tinyhumans.ai/dashboard
 ```
 
@@ -11,7 +11,7 @@ export TOOLROUTER_API_KEY=trk_…   # https://toolrouter.tinyhumans.ai/dashboard
 
 ```ts
 import { GoogleGenAI } from "@google/genai";
-import { createToolRouter } from "@tinyhumansai/toolrouter-google-genai";
+import { createToolRouter } from "@tinyhumansai/toolrouter/google-genai";
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 const router = createToolRouter(myFunctions); // { name, description, parametersJsonSchema, run }
@@ -44,4 +44,4 @@ The adapter measures the tool definitions it keeps out of the prompt and sends t
 
 ## Tested
 
-Unit tests (injected fetch), an offline integration test that drives the real SDK against a fake model server, and a live end-to-end run (`LIVE=1`) against the hosted router with a real model. Source: [packages/google-genai](https://github.com/tinyhumansai/toolrouter/tree/main/packages/google-genai).
+Unit tests (injected fetch), an offline integration test that drives the real SDK against a fake model server, and a live end-to-end run (`LIVE=1`) against the hosted router with a real model. Source: [packages/toolrouter/src/google-genai](https://github.com/tinyhumansai/toolrouter/tree/main/packages/toolrouter/src/google-genai).

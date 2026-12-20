@@ -64,7 +64,7 @@ describe("client savings", () => {
     const f = fakeFetch(() => ({ body: {} }));
     await new ToolRouter({ baseUrl: "http://r", fetch: f.fetch }).getSession("s");
     expect(f.calls[0]!.headers["x-toolrouter-client"]).toBe(`sdk/${VERSION}`);
-    expect(VERSION).toBe("0.5.1");
+    expect(VERSION).toBe("0.6.0");
   });
 
   it("takes the client name from the option, and a header of the same name wins", async () => {

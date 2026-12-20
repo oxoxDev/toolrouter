@@ -2,7 +2,7 @@
 //   TOOLROUTER_API_KEY=trk_… pnpm --filter toolrouter-example-mastra start
 import { createTool } from "@mastra/core/tools";
 import { z } from "zod";
-import { createToolRouter } from "@tinyhumansai/toolrouter-mastra";
+import { createToolRouter } from "@tinyhumansai/toolrouter/mastra";
 
 const tools = {
   get_weather: createTool({

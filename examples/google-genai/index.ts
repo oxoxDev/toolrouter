@@ -1,6 +1,6 @@
 // Route two Gen AI SDK functions with ToolRouter. Needs TOOLROUTER_API_KEY; no Gemini key.
 //   TOOLROUTER_API_KEY=trk_… pnpm --filter toolrouter-example-google-genai start
-import { createToolRouter } from "@tinyhumansai/toolrouter-google-genai";
+import { createToolRouter } from "@tinyhumansai/toolrouter/google-genai";
 
 const router = createToolRouter(
   [

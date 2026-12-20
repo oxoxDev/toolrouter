@@ -1,6 +1,6 @@
 // Route two Anthropic-SDK tools with ToolRouter. Needs TOOLROUTER_API_KEY; no Anthropic key.
 //   TOOLROUTER_API_KEY=trk_… pnpm --filter toolrouter-example-anthropic start
-import { createToolRouter } from "@tinyhumansai/toolrouter-anthropic";
+import { createToolRouter } from "@tinyhumansai/toolrouter/anthropic";
 
 const router = createToolRouter(
   [

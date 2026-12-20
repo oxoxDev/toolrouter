@@ -1,7 +1,7 @@
 {
   "name": "@tinyhumansai/toolrouter",
-  "version": "0.5.1",
-  "description": "TypeScript client, direct-call shim and MCP gateway for the tool router: send a task, get back the one tool call that does it.",
+  "version": "0.6.0",
+  "description": "TypeScript client, direct-call shim, MCP gateway and framework adapters (LangChain, Vercel AI SDK, OpenAI Agents, Anthropic, Google Gen AI, Genkit, LlamaIndex, Mastra) for the tool router: send a task, get back the one tool call that does it.",
   "license": "MIT",
   "type": "module",
   "main": "./dist/index.js",
@@ -18,7 +18,15 @@
     "agents",
     "mcp",
     "llm",
-    "function-calling"
+    "function-calling",
+    "langchain",
+    "ai-sdk",
+    "openai-agents",
+    "anthropic",
+    "google-genai",
+    "genkit",
+    "llamaindex",
+    "mastra"
   ],
   "engines": {
     "node": ">=20"
@@ -31,6 +39,38 @@
     "./mcp": {
       "types": "./dist/mcp/index.d.ts",
       "import": "./dist/mcp/index.js"
+    },
+    "./ai-sdk": {
+      "types": "./dist/ai-sdk/index.d.ts",
+      "import": "./dist/ai-sdk/index.js"
+    },
+    "./anthropic": {
+      "types": "./dist/anthropic/index.d.ts",
+      "import": "./dist/anthropic/index.js"
+    },
+    "./genkit": {
+      "types": "./dist/genkit/index.d.ts",
+      "import": "./dist/genkit/index.js"
+    },
+    "./google-genai": {
+      "types": "./dist/google-genai/index.d.ts",
+      "import": "./dist/google-genai/index.js"
+    },
+    "./langchain": {
+      "types": "./dist/langchain/index.d.ts",
+      "import": "./dist/langchain/index.js"
+    },
+    "./llamaindex": {
+      "types": "./dist/llamaindex/index.d.ts",
+      "import": "./dist/llamaindex/index.js"
+    },
+    "./mastra": {
+      "types": "./dist/mastra/index.d.ts",
+      "import": "./dist/mastra/index.js"
+    },
+    "./openai-agents": {
+      "types": "./dist/openai-agents/index.d.ts",
+      "import": "./dist/openai-agents/index.js"
     }
   },
   "bin": {
@@ -50,14 +90,73 @@
     "build": "rm -rf dist && tsc -p tsconfig.build.json && chmod +x dist/cli.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
+    "test:live": "LIVE=1 vitest run test/*/live.test.ts",
     "prepublishOnly": "pnpm typecheck && pnpm test && pnpm build"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3"
   },
+  "peerDependencies": {
+    "@anthropic-ai/sdk": ">=0.40.0",
+    "@google/genai": ">=1.0.0",
+    "@langchain/core": ">=1.0.0",
+    "@llamaindex/core": ">=0.6.0",
+    "@mastra/core": ">=1.0.0",
+    "@openai/agents": ">=0.1.0",
+    "ai": ">=5.0.0",
+    "genkit": ">=1.0.0",
+    "zod": ">=3.25.0"
+  },
+  "peerDependenciesMeta": {
+    "@anthropic-ai/sdk": {
+      "optional": true
+    },
+    "@google/genai": {
+      "optional": true
+    },
+    "@langchain/core": {
+      "optional": true
+    },
+    "@llamaindex/core": {
+      "optional": true
+    },
+    "@mastra/core": {
+      "optional": true
+    },
+    "@openai/agents": {
+      "optional": true
+    },
+    "ai": {
+      "optional": true
+    },
+    "genkit": {
+      "optional": true
+    },
+    "zod": {
+      "optional": true
+    }
+  },
   "devDependencies": {
+    "@ai-sdk/openai-compatible": "^3.0.109",
+    "@anthropic-ai/sdk": "^1.23.0",
+    "@genkit-ai/compat-oai": "^1.45.0",
+    "@google/genai": "^3.12.0",
+    "@langchain/core": "^1.5.6",
+    "@langchain/langgraph": "^1.8.1",
+    "@langchain/openai": "^1.9.0",
+    "@llamaindex/core": "0.6.23",
+    "@llamaindex/openai": "^0.4.23",
+    "@llamaindex/workflow": "^1.1.25",
+    "@mastra/core": "^1.91.0",
+    "@openai/agents": "^0.24.0",
     "@types/node": "^26.6.12",
+    "ai": "^7.1.15",
+    "genkit": "^1.45.0",
+    "langchain": "^1.6.13",
+    "llamaindex": "^0.12.1",
+    "openai": "^7.79.0",
     "typescript": "^7.1.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "zod": "^4.6.7"
   }
 }

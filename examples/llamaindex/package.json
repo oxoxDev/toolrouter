@@ -6,7 +6,7 @@
     "start": "node index.ts"
   },
   "dependencies": {
-    "@tinyhumansai/toolrouter-llamaindex": "workspace:*",
+    "@tinyhumansai/toolrouter": "workspace:*",
     "llamaindex": "^0.12.1",
     "@llamaindex/openai": "^0.4.23",
     "@llamaindex/workflow": "^1.1.25",

@@ -6,7 +6,7 @@
     "start": "node index.ts"
   },
   "dependencies": {
-    "@tinyhumansai/toolrouter-anthropic": "workspace:*",
+    "@tinyhumansai/toolrouter": "workspace:*",
     "@anthropic-ai/sdk": "^1.23.0"
   }
 }

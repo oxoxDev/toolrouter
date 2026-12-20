@@ -1,19 +1,19 @@
 # LangChain.js and LangGraph.js
 
-`@tinyhumansai/toolrouter-langchain`: put your LangChain tools behind the router. The model gets
+`@tinyhumansai/toolrouter/langchain`: put your LangChain tools behind the router. The model gets
 `route_task` (and `find_tools`) instead of the whole catalog; the router picks the tool, fills its
 arguments, and the adapter runs it with your own code. Works with `createAgent` (langchain v1),
 LangGraph's `createReactAgent`, or any model that binds tools.
 
 ```sh
-pnpm add @tinyhumansai/toolrouter-langchain @langchain/core zod
+pnpm add @tinyhumansai/toolrouter @langchain/core zod
 export TOOLROUTER_API_KEY=trk_…   # https://toolrouter.tinyhumans.ai/dashboard
 ```
 
 ## Quickstart
 
 ```ts
-import { createToolRouter } from "@tinyhumansai/toolrouter-langchain";
+import { createToolRouter } from "@tinyhumansai/toolrouter/langchain";
 import { createAgent } from "langchain";
 
 const { tools, stats } = createToolRouter(myTools); // myTools: StructuredTool[]
@@ -39,7 +39,7 @@ const agent = createReactAgent({ llm: model, tools });
 ## Options
 
 `execute` (`"all"`, `"reads"`, `"none"`), `kinds` (`{ send_email: "write" }`), `findTools`, `k`,
-`apiKey`, `baseUrl`, `fetch`, `onRoute`. The adapter sends `X-ToolRouter-Client: langchain/0.1.0`.
+`apiKey`, `baseUrl`, `fetch`, `onRoute`. The adapter sends `X-ToolRouter-Client: langchain/<version>`.
 
 ## What you save
 

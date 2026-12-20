@@ -2,7 +2,7 @@
 //   TOOLROUTER_API_KEY=trk_… pnpm --filter toolrouter-example-llamaindex start
 import { FunctionTool } from "llamaindex/tools";
 import { z } from "zod";
-import { createToolRouter } from "@tinyhumansai/toolrouter-llamaindex";
+import { createToolRouter } from "@tinyhumansai/toolrouter/llamaindex";
 
 const tools = [
   FunctionTool.from(({ city }: { city: string }) => `It is 18C and sunny in ${city}.`, {

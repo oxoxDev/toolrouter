@@ -1,11 +1,11 @@
 # Vercel AI SDK
 
-`@tinyhumansai/toolrouter-ai-sdk`: keep your `tool()` definitions out of the model's prompt. The model
+`@tinyhumansai/toolrouter/ai-sdk`: keep your `tool()` definitions out of the model's prompt. The model
 gets `route_task` (and `find_tools`); the router picks the right tool, fills its arguments, and the
 adapter runs it with your own `execute`. Works with `generateText`, `streamText` and `ToolLoopAgent`.
 
 ```sh
-pnpm add @tinyhumansai/toolrouter-ai-sdk ai zod
+pnpm add @tinyhumansai/toolrouter ai zod
 export TOOLROUTER_API_KEY=trk_…   # https://toolrouter.tinyhumans.ai/dashboard
 ```
 
@@ -13,7 +13,7 @@ export TOOLROUTER_API_KEY=trk_…   # https://toolrouter.tinyhumans.ai/dashboard
 
 ```ts
 import { generateText, isStepCount } from "ai";
-import { createToolRouter } from "@tinyhumansai/toolrouter-ai-sdk";
+import { createToolRouter } from "@tinyhumansai/toolrouter/ai-sdk";
 
 const { tools, stats } = await createToolRouter(myTools); // myTools: tool() definitions with execute
 const { text } = await generateText({
@@ -30,7 +30,7 @@ Tools without an `execute` stay with the model and are not routed.
 ## Options
 
 `execute` (`"all"`, `"reads"`, `"none"`), `kinds`, `findTools`, `k`, `apiKey`, `baseUrl`, `fetch`,
-`onRoute`. The adapter sends `X-ToolRouter-Client: vercel-ai/0.1.0`.
+`onRoute`. The adapter sends `X-ToolRouter-Client: vercel-ai/<version>`.
 
 ## What you save
 

@@ -6,7 +6,7 @@
     "start": "node index.ts"
   },
   "dependencies": {
-    "@tinyhumansai/toolrouter-google-genai": "workspace:*",
+    "@tinyhumansai/toolrouter": "workspace:*",
     "@google/genai": "^3.12.0"
   }
 }

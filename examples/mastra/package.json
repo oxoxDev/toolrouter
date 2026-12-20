@@ -6,7 +6,7 @@
     "start": "node index.ts"
   },
   "dependencies": {
-    "@tinyhumansai/toolrouter-mastra": "workspace:*",
+    "@tinyhumansai/toolrouter": "workspace:*",
     "@mastra/core": "^1.91.0",
     "@ai-sdk/openai-compatible": "^3.0.109",
     "zod": "^4.6.7"

@@ -31,6 +31,9 @@ an API key (`trk_…`). A self-hosted router server works too, and so does
   servers. Any MCP client sees four small tools instead of hundreds, and each
   routed task reports the tokens it saved.
 - **`toolrouter savings`**: the account's savings from the command line.
+- **Framework adapters**: `@tinyhumansai/toolrouter/<framework>` for
+  LangChain.js, the Vercel AI SDK, OpenAI Agents, the Anthropic SDK, Google
+  Gen AI, Genkit, LlamaIndex.TS and Mastra (see [Subpaths](#subpaths)).
 
 Node 20+, ESM only.
 
@@ -38,6 +41,38 @@ Node 20+, ESM only.
 
 ```sh
 pnpm add @tinyhumansai/toolrouter   # or npm i / yarn add
+```
+
+## Subpaths
+
+Everything is in this one package. The root entry and `./mcp` need nothing
+else; each framework adapter is its own subpath, and its framework is an
+optional peer dependency you install yourself. Importing the root never loads a
+framework.
+
+| Import | For | Install beside it |
+|---|---|---|
+| `@tinyhumansai/toolrouter` | The client, `RouterSession`, `doTask`, savings | nothing |
+| `@tinyhumansai/toolrouter/mcp` | The `toolrouter-mcp` gateway as a library | nothing |
+| `@tinyhumansai/toolrouter/langchain` | LangChain.js and LangGraph.js | `@langchain/core zod` |
+| `@tinyhumansai/toolrouter/ai-sdk` | Vercel AI SDK | `ai zod` |
+| `@tinyhumansai/toolrouter/openai-agents` | OpenAI Agents SDK | `@openai/agents zod` |
+| `@tinyhumansai/toolrouter/anthropic` | Anthropic SDK | `@anthropic-ai/sdk` |
+| `@tinyhumansai/toolrouter/google-genai` | Google Gen AI SDK | `@google/genai` |
+| `@tinyhumansai/toolrouter/genkit` | Genkit | `genkit` |
+| `@tinyhumansai/toolrouter/llamaindex` | LlamaIndex.TS | `@llamaindex/core` (and `@llamaindex/workflow` for its agents) |
+| `@tinyhumansai/toolrouter/mastra` | Mastra | `@mastra/core zod` |
+
+Each adapter exports `createToolRouter`, which takes your tools in the
+framework's own form and gives back framework tools for `route_task` (and
+`find_tools`) in their place, with the savings so far. Arguments and return
+shapes differ per framework; see the per-framework guides in
+[the docs](https://toolrouter.tinyhumans.ai/docs/Integrations).
+
+```ts
+import { createToolRouter } from "@tinyhumansai/toolrouter/langchain";
+
+const { tools, stats } = createToolRouter(myTools); // hand `tools` to your agent
 ```
 
 ## Client
@@ -108,7 +143,7 @@ on a router without `/savings` (Portal, older servers). `estimateTokens`,
 exported for your own reporting.
 
 Every request carries `X-ToolRouter-Client: <name>/<version>` so the account's
-savings are split per client: `sdk/0.5.1` by default, `TOOLROUTER_CLIENT` or the
+savings are split per client: `sdk/0.6.0` by default, `TOOLROUTER_CLIENT` or the
 `client` option to change it.
 
 ```sh

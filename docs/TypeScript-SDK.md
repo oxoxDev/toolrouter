@@ -6,6 +6,22 @@
 pnpm add @tinyhumansai/toolrouter
 ```
 
+The framework adapters are subpaths of the same package; install the framework
+beside it. The root entry and `./mcp` need no framework.
+
+| Import | For | Install beside it |
+|---|---|---|
+| `@tinyhumansai/toolrouter` | The client, `RouterSession`, `doTask`, savings | nothing |
+| `@tinyhumansai/toolrouter/mcp` | The `toolrouter-mcp` gateway as a library | nothing |
+| `@tinyhumansai/toolrouter/langchain` | LangChain.js and LangGraph.js | `@langchain/core zod` |
+| `@tinyhumansai/toolrouter/ai-sdk` | Vercel AI SDK | `ai zod` |
+| `@tinyhumansai/toolrouter/openai-agents` | OpenAI Agents SDK | `@openai/agents zod` |
+| `@tinyhumansai/toolrouter/anthropic` | Anthropic SDK | `@anthropic-ai/sdk` |
+| `@tinyhumansai/toolrouter/google-genai` | Google Gen AI SDK | `@google/genai` |
+| `@tinyhumansai/toolrouter/genkit` | Genkit | `genkit` |
+| `@tinyhumansai/toolrouter/llamaindex` | LlamaIndex.TS | `@llamaindex/core` (and `@llamaindex/workflow` for its agents) |
+| `@tinyhumansai/toolrouter/mastra` | Mastra | `@mastra/core zod` |
+
 ## Client
 
 ```ts

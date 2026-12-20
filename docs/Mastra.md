@@ -1,11 +1,11 @@
 # Mastra
 
-`@tinyhumansai/toolrouter-mastra`: keep your Mastra tools out of the model's prompt. The agent gets
+`@tinyhumansai/toolrouter/mastra`: keep your Mastra tools out of the model's prompt. The agent gets
 `route_task` (and `find_tools`); the router picks the right tool, fills its arguments, and the adapter
 runs it with your own code.
 
 ```sh
-pnpm add @tinyhumansai/toolrouter-mastra @mastra/core zod
+pnpm add @tinyhumansai/toolrouter @mastra/core zod
 export TOOLROUTER_API_KEY=trk_…   # https://toolrouter.tinyhumans.ai/dashboard
 ```
 
@@ -13,7 +13,7 @@ export TOOLROUTER_API_KEY=trk_…   # https://toolrouter.tinyhumans.ai/dashboard
 
 ```ts
 import { Agent } from "@mastra/core/agent";
-import { createToolRouter } from "@tinyhumansai/toolrouter-mastra";
+import { createToolRouter } from "@tinyhumansai/toolrouter/mastra";
 
 const { tools, stats } = createToolRouter(myTools); // myTools: createTool() values, as in Agent({ tools })
 const agent = new Agent({
@@ -32,7 +32,7 @@ Tools without an `execute` stay with the model and are not routed.
 ## Options
 
 `execute` (`"all"`, `"reads"`, `"none"`), `kinds`, `findTools`, `k`, `apiKey`, `baseUrl`, `fetch`,
-`onRoute`. The adapter sends `X-ToolRouter-Client: mastra/0.1.0`.
+`onRoute`. The adapter sends `X-ToolRouter-Client: mastra/<version>`.
 
 ## What you save
 

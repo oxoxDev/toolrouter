@@ -6,7 +6,7 @@
     "start": "node index.ts"
   },
   "dependencies": {
-    "@tinyhumansai/toolrouter-genkit": "workspace:*",
+    "@tinyhumansai/toolrouter": "workspace:*",
     "genkit": "^1.45.0",
     "@genkit-ai/compat-oai": "^1.45.0",
     "zod": "^4.6.7"

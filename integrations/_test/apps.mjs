@@ -75,7 +75,7 @@ export const APPS = {
   zed: { file: "integrations/zed/settings.json", parse: json("integrations/zed/settings.json"), server: (c) => c.context_servers.toolrouter, resolve: (v) => v, literalKey: true, rules: "integrations/zed/.rules" },
 };
 
-/** What the app would start, with the gateway swapped for the local build (npx cannot fetch an unpublished 0.5.0). */
+/** What the app would start, with the gateway swapped for the local build (npx cannot fetch an unpublished 0.6.0). */
 export function launch(appId, vars, { useNpx = false, demoServer, gatewayConfig, localCli }) {
   const app = APPS[appId];
   const s = app.server(app.parse());

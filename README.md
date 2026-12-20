@@ -102,12 +102,21 @@ shows savings per framework.
 | **Python** | [LangChain / LangGraph](https://toolrouter.tinyhumans.ai/docs/LangChain-Python) · [CrewAI](https://toolrouter.tinyhumans.ai/docs/CrewAI) · [OpenAI Agents](https://toolrouter.tinyhumans.ai/docs/OpenAI-Agents-Python) · [Pydantic AI](https://toolrouter.tinyhumans.ai/docs/Pydantic-AI) · [LlamaIndex](https://toolrouter.tinyhumans.ai/docs/LlamaIndex) · [AutoGen](https://toolrouter.tinyhumans.ai/docs/AutoGen) · [Google ADK](https://toolrouter.tinyhumans.ai/docs/Google-ADK) · [smolagents](https://toolrouter.tinyhumans.ai/docs/smolagents) · [Agno](https://toolrouter.tinyhumans.ai/docs/Agno) · [DSPy](https://toolrouter.tinyhumans.ai/docs/DSPy) · [OpenAI SDK](https://toolrouter.tinyhumans.ai/docs/OpenAI-SDK-Python) · [Anthropic SDK](https://toolrouter.tinyhumans.ai/docs/Anthropic-SDK-Python) |
 | **Anything else** | The [HTTP API](https://toolrouter.tinyhumans.ai/docs/HTTP-API) |
 
-Every TypeScript package, the framework adapters included, is on
+The whole TypeScript SDK is one package,
+[`@tinyhumansai/toolrouter`](https://www.npmjs.com/package/@tinyhumansai/toolrouter),
+on npm and on
 [GitHub Packages](https://github.com/orgs/tinyhumansai/packages?repo_name=toolrouter).
-The core package is also on npm as
-[`@tinyhumansai/toolrouter`](https://www.npmjs.com/package/@tinyhumansai/toolrouter);
-the adapters arrive on npm soon. To install from GitHub Packages, add this to
-your project's `.npmrc`, with a GitHub token that has `read:packages`:
+Each framework adapter is a subpath of it (`@tinyhumansai/toolrouter/langchain`,
+`/ai-sdk`, `/openai-agents`, `/anthropic`, `/google-genai`, `/genkit`,
+`/llamaindex`, `/mastra`); the frameworks are optional peer dependencies, so
+install the one you use beside it:
+
+```sh
+pnpm add @tinyhumansai/toolrouter @langchain/core zod
+```
+
+To install from GitHub Packages instead of npm, add this to your project's
+`.npmrc`, with a GitHub token that has `read:packages`:
 
 ```
 @tinyhumansai:registry=https://npm.pkg.github.com
@@ -121,8 +130,7 @@ PyPI yet; until it is, install it from this repository.
 
 | Path | What |
 |---|---|
-| [`packages/toolrouter`](packages/toolrouter) | TypeScript client, the `doTask` shim, the `toolrouter-mcp` gateway and the `toolrouter` CLI |
-| [`packages/*`](packages) | One adapter per TypeScript framework |
+| [`packages/toolrouter`](packages/toolrouter) | The TypeScript SDK, one npm package: the client and the `doTask` shim (`.`), the `toolrouter-mcp` gateway (`./mcp`), the `toolrouter` CLI, and one subpath per framework adapter (`./langchain`, `./ai-sdk`, `./openai-agents`, `./anthropic`, `./google-genai`, `./genkit`, `./llamaindex`, `./mastra`) |
 | [`python`](python) | Python SDK with one extra per framework |
 | [`plugins/claude-code`](plugins/claude-code), [`plugins/gemini-cli`](plugins/gemini-cli) | The Claude Code plugin and the Gemini CLI extension |
 | [`integrations`](integrations) | Configs for the other agent apps and automation tools |
@@ -137,14 +145,13 @@ A self-hosted router server works too, and so does
 
 ```sh
 pnpm install
-pnpm typecheck && pnpm test   # builds the core package first
+pnpm typecheck && pnpm test   # builds the package first
 pnpm build
 cd python && python -m pytest -q
 ```
 
-Pushing a `v*` tag publishes to npm (`publish.yml`, core package) and to
-GitHub Packages (`publish-github-packages.yml`, every package; also runnable by
-hand). A `py-v*` tag publishes the Python SDK to PyPI (`publish-python.yml`).
+Pushing a `v*` tag publishes `@tinyhumansai/toolrouter` to npm (`publish.yml`)
+and to GitHub Packages (`publish-github-packages.yml`; also runnable by hand). A `py-v*` tag publishes the Python SDK to PyPI (`publish-python.yml`).
 
 Unit tests never touch the network: the router is a fake `fetch` and MCP
 servers run in memory.
