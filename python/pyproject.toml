@@ -4,13 +4,13 @@ build-backend = "hatchling.build"
 
 [project]
 name = "toolrouter"
-version = "0.1.0"
+version = "0.2.0"
 description = "Python client for ToolRouter: route a task in plain words to the one tool call that does it, and see what it saves."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.9"
 dependencies = []
-keywords = ["tool-router", "agents", "tools", "llm", "langchain", "crewai"]
+keywords = ["tool-router", "agents", "tools", "llm", "langchain", "langgraph", "crewai", "openai-agents", "pydantic-ai", "llamaindex", "autogen", "google-adk", "smolagents", "agno", "dspy"]
 classifiers = ["License :: OSI Approved :: MIT License", "Programming Language :: Python :: 3"]
 
 [project.urls]
@@ -20,7 +20,17 @@ Repository = "https://github.com/tinyhumansai/toolrouter/tree/main/python"
 [project.optional-dependencies]
 langchain = ["langchain-core>=0.3"]
 crewai = ["crewai>=0.100"]
-test = ["pytest"]
+openai-agents = ["openai-agents>=0.2"]
+pydantic-ai = ["pydantic-ai-slim>=1.0"]
+llamaindex = ["llama-index-core>=0.12"]
+autogen = ["autogen-agentchat>=0.4", "autogen-core>=0.4"]
+google-adk = ["google-adk>=1.0"]
+smolagents = ["smolagents>=1.0"]
+agno = ["agno>=2.0"]
+anthropic = ["anthropic>=0.40"]
+openai = ["openai>=1.50"]
+dspy = ["dspy>=3.0"]
+test = ["pytest", "httpx"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/toolrouter"]

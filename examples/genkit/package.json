@@ -1,0 +1,14 @@
+{
+  "name": "toolrouter-example-genkit",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node index.ts"
+  },
+  "dependencies": {
+    "@tinyhumansai/toolrouter-genkit": "workspace:*",
+    "genkit": "^1.45.0",
+    "@genkit-ai/compat-oai": "^1.45.0",
+    "zod": "^4.6.7"
+  }
+}

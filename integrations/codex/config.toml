@@ -1,0 +1,22 @@
+# Merge into ~/.codex/config.toml (or a trusted project's .codex/config.toml).
+[mcp_servers.toolrouter]
+command = "npx"
+args = ["-y", "-p", "@tinyhumansai/toolrouter@^0.5.0", "toolrouter-mcp"]
+# Forward the key from your shell instead of writing it here.
+env_vars = ["TOOLROUTER_API_KEY"]
+startup_timeout_sec = 60
+tool_timeout_sec = 120
+
+[mcp_servers.toolrouter.env]
+TOOLROUTER_CLIENT = "codex"
+
+# route_task runs reads and only proposes writes, so it can run without a prompt in `codex exec`;
+# call_tool (which runs any tool) keeps Codex's default approval.
+[mcp_servers.toolrouter.tools.route_task]
+approval_mode = "approve"
+
+[mcp_servers.toolrouter.tools.find_tools]
+approval_mode = "approve"
+
+[mcp_servers.toolrouter.tools.savings]
+approval_mode = "approve"

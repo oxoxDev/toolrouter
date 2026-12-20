@@ -1,0 +1,21 @@
+{
+  "inputs": [
+    {
+      "type": "promptString",
+      "id": "toolrouter-api-key",
+      "description": "ToolRouter API key (trk_…) from https://toolrouter.tinyhumans.ai/dashboard",
+      "password": true
+    }
+  ],
+  "servers": {
+    "toolrouter": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "-p", "@tinyhumansai/toolrouter@^0.5.0", "toolrouter-mcp"],
+      "env": {
+        "TOOLROUTER_API_KEY": "${input:toolrouter-api-key}",
+        "TOOLROUTER_CLIENT": "vscode"
+      }
+    }
+  }
+}

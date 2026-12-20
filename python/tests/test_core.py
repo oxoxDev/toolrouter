@@ -123,3 +123,37 @@ class CoreTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class UserAgentAndHelpers(unittest.TestCase):
+    def test_sends_a_non_urllib_user_agent(self):
+        # Regression: the hosted router's CDN rejects urllib's default User-Agent with 403 (error 1010).
+        t = FakeTransport({"decision": "agent"})
+        ToolRouter(api_key="k", base_url="http://r.test/v1", transport=t).create_session([{"name": "a"}])
+        ua = t.calls[0]["headers"]["User-Agent"]
+        self.assertTrue(ua.startswith("toolrouter-python/"))
+        self.assertNotIn("urllib", ua)
+
+    def test_callable_to_hidden_builds_a_schema_from_hints(self):
+        from toolrouter import callable_to_hidden
+
+        def f(city: str, days: int = 3, tags: list = None) -> str:
+            """Forecast."""
+            return city
+
+        h = callable_to_hidden(f)
+        self.assertEqual(h.parameters["required"], ["city"])
+        self.assertEqual(h.parameters["properties"]["days"], {"type": "integer"})
+        self.assertEqual(h.description, "Forecast.")
+        self.assertEqual(h.run({"city": "Rome"}), "Rome")
+
+    def test_async_tools_are_awaited(self):
+        from toolrouter import Hidden, RoutedToolset
+
+        async def run(a):
+            return "async " + a["x"]
+
+        t = FakeTransport({"decision": "call", "tool": "t", "args": {"x": "1"}, "kind": "read"})
+        ts = RoutedToolset([Hidden("t", "d", run)], client_name="python", api_key="k", base_url="http://r.test/v1",
+                           transport=t)
+        self.assertEqual(ts.route("do t"), "async 1")

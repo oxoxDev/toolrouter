@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional, Tuple
 from urllib.parse import quote, urlparse
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 DEFAULT_BASE_URL = "https://toolrouter.tinyhumans.ai/api"
 
 # transport(method, url, headers, body, timeout) -> (status, response headers, response bytes)
@@ -100,8 +100,9 @@ class ToolRouter:
         self.base_url = resolve_base_url(base_url or os.environ.get("TOOLROUTER_URL") or DEFAULT_BASE_URL)
         self.api_key = api_key if api_key is not None else (os.environ.get("TOOLROUTER_API_KEY") or None)
         self.timeout = timeout
-        # A User-Agent of our own: the hosted router's CDN answers 403 to urllib's default "Python-urllib/x".
-        self.headers = {"User-Agent": f"toolrouter-python/{VERSION}", "X-ToolRouter-Client": f"{client_name}/{VERSION}",
+        # An explicit User-Agent matters: the hosted router sits behind Cloudflare, which answers urllib's default
+        # "Python-urllib/x.y" with 403 (error 1010).
+        self.headers = {"X-ToolRouter-Client": f"{client_name}/{VERSION}", "User-Agent": f"toolrouter-python/{VERSION}",
                         **(headers or {})}
         self._transport = transport or _urllib_transport
 

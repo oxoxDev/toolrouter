@@ -1,0 +1,12 @@
+{
+  "name": "toolrouter-example-google-genai",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node index.ts"
+  },
+  "dependencies": {
+    "@tinyhumansai/toolrouter-google-genai": "workspace:*",
+    "@google/genai": "^3.12.0"
+  }
+}

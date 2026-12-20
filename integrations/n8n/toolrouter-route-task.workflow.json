@@ -1,0 +1,76 @@
+{
+  "name": "ToolRouter: route a task",
+  "nodes": [
+    {
+      "parameters": {},
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Your tools (the ones this workflow can run) and the task to route.\nreturn [{ json: {\n  task: 'email bob@acme.com that the deck is ready',\n  tools: [\n    { name: 'gmail_send', description: 'Send an email', kind: 'write',\n      parameters: { type: 'object', properties: { to: { type: 'string' }, subject: { type: 'string' }, body: { type: 'string' } }, required: ['to', 'subject', 'body'] } },\n    { name: 'gmail_search', description: 'Search the mailbox', kind: 'read',\n      parameters: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] } }\n  ]\n} }];"
+      },
+      "name": "Task and tools",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://toolrouter.tinyhumans.ai/api/sessions",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [
+          { "name": "Authorization", "value": "=Bearer {{ $env.TOOLROUTER_API_KEY }}" },
+          { "name": "X-ToolRouter-Client", "value": "n8n" }
+        ] },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ tools: $json.tools }) }}"
+      },
+      "name": "Create session",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [440, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://toolrouter.tinyhumans.ai/api/sessions/{{ $json.session_id }}/route",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [
+          { "name": "Authorization", "value": "=Bearer {{ $env.TOOLROUTER_API_KEY }}" },
+          { "name": "X-ToolRouter-Client", "value": "n8n" }
+        ] },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ task: $('Task and tools').item.json.task, now: $now.toISO() }) }}"
+      },
+      "name": "Route",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [660, 0],
+      "retryOnFail": true,
+      "maxTries": 4,
+      "waitBetweenTries": 1000
+    },
+    {
+      "parameters": {
+        "jsCode": "// decision: call -> run tool with args; clarify -> ask `question`; agent -> hand off to your own agent.\nconst d = $input.first().json;\nconst s = d.savings || {};\nreturn [{ json: {\n  decision: d.decision, tool: d.tool, args: d.args, question: d.question,\n  savings_line: `ToolRouter saved ~${s.tokens_saved ?? 0} tokens (~$${(s.cost_saved_usd ?? 0).toFixed(3)} est.)`\n} }];"
+      },
+      "name": "Decision and savings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [880, 0]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": { "main": [[{ "node": "Task and tools", "type": "main", "index": 0 }]] },
+    "Task and tools": { "main": [[{ "node": "Create session", "type": "main", "index": 0 }]] },
+    "Create session": { "main": [[{ "node": "Route", "type": "main", "index": 0 }]] },
+    "Route": { "main": [[{ "node": "Decision and savings", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" }
+}

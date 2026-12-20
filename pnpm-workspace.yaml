@@ -1,3 +1,7 @@
 packages:
   - packages/*
   - examples/*
+allowBuilds:
+  '@firebase/util': false
+  protobufjs: false
+  tree-sitter: false

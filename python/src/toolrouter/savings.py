@@ -8,7 +8,11 @@ Only `call` and `clarify` decisions count; an `agent` hand-back counts zero.
 
 from __future__ import annotations
 
+import asyncio
+import concurrent.futures
+import inspect
 import json
+import typing
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional
@@ -45,6 +49,86 @@ class Hidden:
         if self.integration:
             t["integration"] = self.integration
         return t
+
+
+@dataclass
+class RouterToolSpec:
+    """One of the router's own tools (`route_task`, `find_tools`) in framework-neutral form."""
+
+    name: str
+    description: str
+    parameters: Dict[str, Any]
+    fn: Callable[..., str]
+
+
+_JSON_TYPES = {str: "string", int: "integer", float: "number", bool: "boolean", list: "array", dict: "object"}
+
+
+def _json_type(tp: Any) -> Dict[str, Any]:
+    origin = typing.get_origin(tp)
+    if origin is typing.Union:
+        args = [a for a in typing.get_args(tp) if a is not type(None)]
+        return _json_type(args[0]) if len(args) == 1 else {}
+    if origin in (list, typing.List):
+        a = typing.get_args(tp)
+        return {"type": "array", "items": _json_type(a[0]) if a else {}}
+    if origin in (dict, typing.Dict):
+        return {"type": "object"}
+    return {"type": _JSON_TYPES[tp]} if tp in _JSON_TYPES else {}
+
+
+def callable_to_hidden(fn: Callable[..., Any], name: Optional[str] = None, description: Optional[str] = None,
+                       kind: Optional[str] = None, parameters: Optional[Dict[str, Any]] = None) -> Hidden:
+    """Wrap a plain function as a hidden tool; the schema comes from its signature and type hints."""
+    sig = inspect.signature(fn)
+    try:
+        hints = typing.get_type_hints(fn)
+    except Exception:
+        hints = {}
+    props: Dict[str, Any] = {}
+    required: List[str] = []
+    for p in sig.parameters.values():
+        if p.kind in (p.VAR_POSITIONAL, p.VAR_KEYWORD):
+            continue
+        props[p.name] = _json_type(hints.get(p.name, str)) if p.name in hints else {}
+        if p.default is inspect.Parameter.empty:
+            required.append(p.name)
+    schema = parameters or {"type": "object", "properties": props, **({"required": required} if required else {})}
+    return Hidden(name=name or fn.__name__, description=description or inspect.getdoc(fn) or fn.__name__,
+                  run=lambda a, f=fn: f(**a), parameters=schema, kind=kind)
+
+
+def to_hidden(tool: Any, kinds: Optional[Dict[str, str]] = None) -> Hidden:
+    """Accept a Hidden, a plain function, or a dict {name, description, parameters, run, kind}."""
+    kinds = kinds or {}
+    if isinstance(tool, Hidden):
+        h = tool
+    elif callable(tool):
+        h = callable_to_hidden(tool)
+    elif isinstance(tool, dict) and callable(tool.get("run")):
+        h = Hidden(name=tool["name"], description=tool.get("description", ""), run=lambda a, f=tool["run"]: f(**a),
+                   parameters=tool.get("parameters"), kind=tool.get("kind"), integration=tool.get("integration"))
+    else:
+        raise TypeError(f"toolrouter: cannot route {tool!r}; pass a Hidden, a function or a dict with `run`")
+    if h.name in kinds:
+        h.kind = kinds[h.name]
+    return h
+
+
+def resolve(out: Any) -> Any:
+    """Await a coroutine result from a tool (async tools are common in agent frameworks)."""
+    if not inspect.isawaitable(out):
+        return out
+
+    async def _wait() -> Any:
+        return await out
+
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return asyncio.run(_wait())
+    with concurrent.futures.ThreadPoolExecutor(1) as ex:  # a loop is already running in this thread
+        return ex.submit(asyncio.run, _wait()).result()
 
 
 def estimate_tokens(tools: List[Dict[str, Any]]) -> int:
@@ -93,6 +177,7 @@ class RoutedToolset:
             + ([{"name": "find_tools", "description": FIND_TOOLS_DESCRIPTION, "parameters": _FIND_SCHEMA}]
                if with_find else []))
         self.tally = SavingsTally(context_tokens=self.context_tokens)
+        self.last_savings: Optional[Dict[str, Any]] = None  # the router's `savings` object for the latest route
 
     def baseline(self) -> Dict[str, Any]:
         b: Dict[str, Any] = {"client": self.client_name, "context_tokens": self.context_tokens,
@@ -108,6 +193,7 @@ class RoutedToolset:
             options={"k": self.k} if self.k else None, baseline=self.baseline())
         counts = d.decision != "agent"
         sv = d.savings or {}
+        self.last_savings = d.savings
         saved = sv.get("tokens_saved")
         if saved is None:
             saved = max(0, self.context_tokens - self.replacement_tokens) * self.frontier_reads if counts else 0
@@ -124,6 +210,15 @@ class RoutedToolset:
         s = self.session.shortlist(query, k)
         return "\n".join(f"{t['name']}: {t.get('description', '')}" for t in s.get("tools", [])) or "No matching tools."
 
+    def router_tools(self, find_tools: bool = True) -> List[RouterToolSpec]:
+        """`route_task` (and `find_tools`) as neutral specs that adapters wrap in the framework's tool type."""
+        specs = [RouterToolSpec("route_task", ROUTE_TASK_DESCRIPTION, _TASK_SCHEMA,
+                                lambda task, context=None: self.route(task, context))]
+        if find_tools:
+            specs.append(RouterToolSpec("find_tools", FIND_TOOLS_DESCRIPTION, _FIND_SCHEMA,
+                                        lambda query: self.find(query)))
+        return specs
+
     def stats(self) -> SavingsTally:
         return SavingsTally(**self.tally.__dict__)
 
@@ -139,7 +234,7 @@ class RoutedToolset:
         if why or tool is None:
             return f"Not run ({why}). Ask the user to confirm, then do it yourself: {d.tool} {json.dumps(d.args)}"
         try:
-            out = tool.run(d.args)
+            out = resolve(tool.run(d.args))
         except Exception as e:  # tool errors go to the model, not up the stack
             return f"Error running {d.tool}: {e}"
         if isinstance(out, str):

@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "toolrouter": {
+      "command": "npx",
+      "args": ["-y", "-p", "@tinyhumansai/toolrouter@^0.5.0", "toolrouter-mcp"],
+      "env": {
+        "TOOLROUTER_API_KEY": "$TOOLROUTER_API_KEY",
+        "TOOLROUTER_CLIENT": "gemini-cli"
+      },
+      "timeout": 120000
+    }
+  }
+}

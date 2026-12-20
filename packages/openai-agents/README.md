@@ -56,4 +56,6 @@ A runnable example is in [`examples/openai-agents`](../../examples/openai-agents
 
 ## Develop
 
-`pnpm install && pnpm test` (no network: tests inject a fake `fetch`).
+`pnpm install && pnpm test`: unit tests inject a fake `fetch`; `test/integration.test.ts` runs a real OpenAI Agents SDK
+loop on its own fake model against a fake router. `LIVE=1 pnpm test:live` drives a real model (OpenRouter,
+`OPENROUTER_API_KEY`) through the hosted router (`TOOLROUTER_API_KEY`).

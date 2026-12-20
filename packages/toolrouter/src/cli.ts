@@ -103,6 +103,7 @@ switch (cmd) {
     console.log(`Signed in to ${name}: ${tools.length} tools.`);
     process.exit(0);
   }
+  case "init": process.exit((await import("./init/index.js")).run(rest));
   case "restore": {
     const names = rest.filter((a) => !a.startsWith("--"));
     const back = await restore(defaultPaths(), names.length ? names : undefined);

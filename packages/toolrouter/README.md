@@ -7,6 +7,7 @@ definition on every call, which cuts its prompt tokens and your bill:
 | | Without the router | With ToolRouter |
 |---|---|---|
 | Prompt per frontier call | 13.6K tokens | 3.7K tokens (measured on a 43-tool benchmark) |
+| Prompt per frontier call, 320 tools | 76.1K tokens | 3.7K tokens: **up to 95% fewer** (modelled, same per-tool size) |
 | Cost per 1,000 turns | $25.02 | $5.16 (modelled at Sonnet-class list prices) |
 
 Every route answer carries what it saved, the client keeps a running tally,

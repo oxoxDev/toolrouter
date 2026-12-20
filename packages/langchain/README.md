@@ -24,6 +24,13 @@ await agent.invoke({ messages: [{ role: "user", content: "email bob@acme.com the
 console.log(stats()); // { routes, tokensSaved, costSavedUsd, ... } (est.)
 ```
 
+LangGraph.js works the same way, the tools are plain LangChain tools:
+
+```ts
+import { createReactAgent } from "@langchain/langgraph/prebuilt";
+const agent = createReactAgent({ llm: model, tools }); // tools from createToolRouter(myTools)
+```
+
 `route_task` answers with the tool's result, or a question to ask the user when an argument is
 missing, or a note that no single tool fits (then the model can use `find_tools` or split the task).
 
@@ -53,4 +60,6 @@ A runnable example is in [`examples/langchain`](../../examples/langchain).
 
 ## Develop
 
-`pnpm install && pnpm test` (no network: tests inject a fake `fetch`).
+`pnpm install && pnpm test`: unit tests inject a fake `fetch`; `test/integration.test.ts` runs a real LangChain / LangGraph
+loop on its own fake model against a fake router. `LIVE=1 pnpm test:live` drives a real model (OpenRouter,
+`OPENROUTER_API_KEY`) through the hosted router (`TOOLROUTER_API_KEY`).

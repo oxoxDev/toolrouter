@@ -1,39 +1,67 @@
-import os
-import sys
-import unittest
+import pytest
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
-sys.path.insert(0, os.path.dirname(__file__))
-
-try:
-    from crewai.tools import BaseTool
-    from pydantic import BaseModel
-    from toolrouter.crewai import create_tool_router
-except ImportError:  # extra not installed
-    BaseTool = None
+pytest.importorskip("crewai")
+from crewai import Agent, Crew, Task  # noqa: E402
+from crewai.llms.base_llm import BaseLLM  # noqa: E402
+from crewai.tools import BaseTool  # noqa: E402
+from pydantic import BaseModel  # noqa: E402
 
 from fakes import FakeTransport  # noqa: E402
+from toolrouter.crewai import create_tool_router  # noqa: E402
+import world  # noqa: E402
+
+PROMPTS = []
 
 
-@unittest.skipIf(BaseTool is None, "crewai not installed")
-class CrewAITests(unittest.TestCase):
-    def test_route_task_runs_crewai_tool(self):
-        class In(BaseModel):
-            city: str
+class ScriptedLLM(BaseLLM):
+    """ReAct text replies: call route_task, then give a final answer using the observation."""
 
-        class Weather(BaseTool):
-            name: str = "get_weather"
-            description: str = "Current weather for a city."
-            args_schema: type = In
+    def call(self, messages, tools=None, callbacks=None, available_functions=None, from_task=None, from_agent=None,
+             response_model=None):
+        PROMPTS.append(messages if isinstance(messages, str) else "\n".join(str(m.get("content")) for m in messages))
+        if len(PROMPTS) > 1:
+            return "Thought: I now know the final answer\nFinal Answer: It is 18C and sunny in Paris."
+        return 'Thought: I should route the task\nAction: route_task\nAction Input: {"task": "weather in Paris?"}'
 
-            def _run(self, city: str) -> str:
-                return f"sunny in {city}"
-
-        t = FakeTransport({"decision": "call", "tool": "get_weather", "args": {"city": "Rome"}, "kind": "read"})
-        tool, ts = create_tool_router([Weather()], api_key="trk_x", base_url="http://r.test/v1", transport=t)
-        self.assertEqual(tool.run(task="weather in Rome"), "sunny in Rome")
-        self.assertEqual(ts.stats().routes, 1)
+    def supports_function_calling(self) -> bool:
+        return False
 
 
-if __name__ == "__main__":
-    unittest.main()
+class In(BaseModel):
+    city: str
+
+
+class Weather(BaseTool):
+    name: str = "get_weather"
+    description: str = "Get the current weather for a city."
+    args_schema: type = In
+
+    def _run(self, city: str) -> str:
+        return world.get_weather(city)
+
+
+def test_tool_runs_crewai_tool():
+    world.CALLS.clear()
+    t = FakeTransport(world.WEATHER_DECISION)
+    tool, ts = create_tool_router([Weather()], api_key="trk_x", base_url="http://r.test/v1", transport=t)
+    assert tool.run(task="weather in Rome") == "It is 18C and sunny in Paris."
+    assert ts.stats().routes == 1
+
+
+def test_crew_routes_and_runs_real_tool():
+    world.CALLS.clear()
+    PROMPTS.clear()
+    t = FakeTransport(world.WEATHER_DECISION)
+    tool, ts = create_tool_router([Weather()], api_key="trk_x", base_url="http://r.test/v1", transport=t)
+    agent = Agent(role="Assistant", goal="Answer questions", backstory="Helpful.", tools=[tool],
+                  llm=ScriptedLLM(model="fake"), allow_delegation=False, verbose=False)
+    task = Task(description="What is the weather in Paris?", expected_output="A sentence.", agent=agent)
+    out = Crew(agents=[agent], tasks=[task], verbose=False).kickoff()
+    assert "18C and sunny in Paris" in str(out)
+    assert world.CALLS == ["get_weather"]
+    assert "18C and sunny in Paris" in PROMPTS[1]  # the real tool's result flowed back into the agent
+    assert "route_task" in PROMPTS[0] and "get_weather" not in PROMPTS[0]  # the model only sees the router tool
+    sess = [c for c in t.calls if c["path"].endswith("/sessions")][0]
+    assert sess["headers"]["X-ToolRouter-Client"].startswith("crewai/")
+    assert {x["name"] for x in sess["body"]["tools"]} == {"get_weather"}
+    assert ts.stats().routes == 1

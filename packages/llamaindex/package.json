@@ -1,0 +1,60 @@
+{
+  "name": "@tinyhumansai/toolrouter-llamaindex",
+  "version": "0.1.0",
+  "description": "Put LlamaIndex.TS tools behind the ToolRouter: one route_task tool instead of the whole catalog.",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tinyhumansai/toolrouter.git",
+    "directory": "packages/llamaindex"
+  },
+  "homepage": "https://github.com/tinyhumansai/toolrouter/tree/main/packages/llamaindex#readme",
+  "keywords": [
+    "tool-router",
+    "agents",
+    "tools",
+    "llamaindex"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:live": "LIVE=1 vitest run test/live.test.ts"
+  },
+  "dependencies": {
+    "@tinyhumansai/toolrouter": "workspace:*"
+  },
+  "peerDependencies": {
+    "@llamaindex/core": ">=0.6.0",
+    "zod": ">=3.25.0"
+  },
+  "devDependencies": {
+    "@llamaindex/core": "0.6.23",
+    "@llamaindex/openai": "^0.4.23",
+    "@llamaindex/workflow": "^1.1.25",
+    "@tinyhumansai/toolrouter-testkit": "workspace:*",
+    "@types/node": "^26.6.12",
+    "llamaindex": "^0.12.1",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2",
+    "zod": "^4.6.7"
+  }
+}

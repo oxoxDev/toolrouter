@@ -7,6 +7,7 @@ definitions in its prompt:
 | | Without the router | With ToolRouter |
 |---|---|---|
 | Prompt per frontier call | 13.6K tokens | 3.7K tokens (measured on a 43-tool benchmark) |
+| Prompt per frontier call, 320 tools | 76.1K tokens | 3.7K tokens: **up to 95% fewer** (modelled, same per-tool size) |
 | Cost per 1,000 turns | $25.02 | $5.16 (modelled at Sonnet-class list prices) |
 
 Each routed task tells you what it saved (`ToolRouter saved ~34.6K tokens
@@ -72,3 +73,10 @@ The server starts with `npx --prefix "$HOME"`. Without the prefix, npm refuses
 to run inside a project whose `package.json` names another package manager
 under `devEngines` (pnpm or yarn projects). The gateway still runs in the
 project folder, so it finds `.toolrouter.json` there.
+
+## Test
+
+`plugins/claude-code/test/e2e.sh` loads a copy of the plugin with `claude -p --plugin-dir` against a live router, with
+a demo MCP server behind the gateway, and checks that Claude calls `route_task` and the `ToolRouter saved ~N tokens`
+line appears. The copy swaps the gateway command for the local build (`@tinyhumansai/toolrouter@^0.5.0` is not on npm
+yet). Needs `TOOLROUTER_API_KEY` and `TOOLROUTER_URL`.

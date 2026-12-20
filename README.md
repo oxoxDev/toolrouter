@@ -1,12 +1,13 @@
 # toolrouter
 
-**Fewer tokens, lower cost.** Your agent's model stops carrying every tool
+**Up to 95% fewer tokens, lower cost.** Your agent's model stops carrying every tool
 definition in its prompt: the tool router picks the tool and fills its
 arguments, and a few small router tools take the catalog's place.
 
 | | Without the router | With ToolRouter |
 |---|---|---|
 | Prompt per frontier call | 13.6K tokens | 3.7K tokens (measured on a 43-tool benchmark) |
+| Prompt per frontier call, 320 tools | 76.1K tokens | 3.7K tokens: **up to 95% fewer** (modelled, same per-tool size) |
 | Cost per 1,000 turns | $25.02 | $5.16 (modelled at Sonnet-class list prices) |
 
 Every route answer says what it saved (`savings`: tokens and estimated

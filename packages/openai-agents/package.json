@@ -4,19 +4,55 @@
   "description": "Put OpenAI Agents SDK tools behind the ToolRouter: one route_task tool instead of the whole catalog.",
   "license": "MIT",
   "type": "module",
-  "repository": { "type": "git", "url": "git+https://github.com/tinyhumansai/toolrouter.git", "directory": "packages/openai-agents" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tinyhumansai/toolrouter.git",
+    "directory": "packages/openai-agents"
+  },
   "homepage": "https://github.com/tinyhumansai/toolrouter/tree/main/packages/openai-agents#readme",
-  "keywords": ["tool-router", "agents", "tools", "openai-agents"],
-  "engines": { "node": ">=20" },
-  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
-  "files": ["dist", "src", "README.md"],
-  "publishConfig": { "access": "public" },
+  "keywords": [
+    "tool-router",
+    "agents",
+    "tools",
+    "openai-agents"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:live": "LIVE=1 vitest run test/live.test.ts"
   },
-  "dependencies": { "@tinyhumansai/toolrouter": "workspace:*" },
-  "peerDependencies": { "@openai/agents": ">=0.1.0", "zod": ">=3.25.0" },
-  "devDependencies": { "@openai/agents": "^0.24.0", "zod": "^4.6.7", "@types/node": "^26.6.12", "typescript": "^7.1.2", "vitest": "^5.1.2" }
+  "dependencies": {
+    "@tinyhumansai/toolrouter": "workspace:*"
+  },
+  "peerDependencies": {
+    "@openai/agents": ">=0.1.0",
+    "zod": ">=3.25.0"
+  },
+  "devDependencies": {
+    "@openai/agents": "^0.24.0",
+    "zod": "^4.6.7",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2",
+    "@tinyhumansai/toolrouter-testkit": "workspace:*",
+    "openai": "^7.79.0"
+  }
 }

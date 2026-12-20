@@ -11,6 +11,10 @@ On our 43-tool benchmark the prompt per frontier call went from **13.6K to
 $5.16 at Sonnet-class list prices (−79%, modelled)**. Your own figures are on
 the dashboard's Analytics page, as estimates; [[Savings]] explains the method.
 
+The saving grows with the catalog, because the routed prompt stays 3.7K
+whatever the number of tools: at 320 tools of the same average size it is
+**up to 95% fewer tokens per frontier call (modelled)**.
+
 The router routes, it never runs: it answers with a `call` (the tool and its
 arguments), a `clarify` (the one question it needs answered first) or an
 `agent` hand-off (your agent takes over, with the tools to start from). You
