@@ -1,0 +1,30 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "toolrouter"
+version = "0.1.0"
+description = "Python client for ToolRouter: route a task in plain words to the one tool call that does it, and see what it saves."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+dependencies = []
+keywords = ["tool-router", "agents", "tools", "llm", "langchain", "crewai"]
+classifiers = ["License :: OSI Approved :: MIT License", "Programming Language :: Python :: 3"]
+
+[project.urls]
+Homepage = "https://toolrouter.tinyhumans.ai"
+Repository = "https://github.com/tinyhumansai/toolrouter/tree/main/python"
+
+[project.optional-dependencies]
+langchain = ["langchain-core>=0.3"]
+crewai = ["crewai>=0.100"]
+test = ["pytest"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/toolrouter"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

@@ -1,0 +1,95 @@
+# TypeScript SDK
+
+`@tinyhumansai/toolrouter`: Node 20+, ESM only.
+
+```sh
+pnpm add @tinyhumansai/toolrouter
+```
+
+## Client
+
+```ts
+import { ToolRouter } from "@tinyhumansai/toolrouter";
+
+const router = new ToolRouter({
+  // default: TOOLROUTER_URL, else https://toolrouter.tinyhumans.ai/api
+  apiKey: process.env.TOOLROUTER_API_KEY, // trk_… from the dashboard
+});
+
+const { session_id } = await router.createSession({
+  tools: [
+    {
+      name: "gmail_send",
+      description: "Send an email",
+      kind: "write",
+      parameters: { type: "object", properties: { to: { type: "string" }, body: { type: "string" } }, required: ["to"] },
+    },
+    { name: "gmail_search", description: "Search the inbox", kind: "read" },
+  ],
+});
+
+const d = await router.route(session_id, {
+  task: "email bob@example.com that the deck is ready",
+  now: new Date().toISOString(),
+});
+// d.decision: "call" (d.tool, d.args) | "clarify" (d.question) | "agent" (d.tools)
+// d.savings: what this answer saved, see below
+```
+
+Errors are `ToolRouterError` with `status`, `code` and `requestId`.
+
+## Sessions and `doTask`
+
+`RouterSession` is one session over a fixed tool set, created on first use
+and recreated when it expires. `doTask` gives your harness one tool in place
+of the catalog:
+
+```ts
+import { RouterSession, ToolRouter, doTask } from "@tinyhumansai/toolrouter";
+
+const session = new RouterSession(new ToolRouter(), tools);
+const outcome = await doTask("what's on my calendar tomorrow", {
+  session,
+  execute: (tool, args) => myToolRunner(tool, args),
+  policy: "reads", // run reads, propose writes
+});
+// outcome.status: "executed" | "failed" | "proposed" | "clarify" | "agent"
+```
+
+## Savings
+
+Every route answer carries a `savings` object (zeros for `agent`). Pass
+`baseline` on `route()` when you know what your model would have read without
+the router; otherwise the server estimates it from the session's tools (see
+[[Savings]]).
+
+```ts
+await router.route(session_id, {
+  task,
+  baseline: { context_tokens: 18234, frontier_reads: 2, input_usd_per_mtok: 3.0 },
+});
+
+router.savings(); // this process's routes, summed: tokens_saved, cost_saved_usd, net_saved_usd…
+await router.savingsReport({ days: 30 }); // the key's account, GET /savings
+```
+
+`savingsLine(d)` formats one answer ("ToolRouter saved ~34.6K tokens (~$0.10
+est.) on this task"). Requests are tagged with a client name
+(`X-ToolRouter-Client`, default `sdk/<version>`; set `client` or
+`TOOLROUTER_CLIENT` to name yours) so the dashboard can break savings down per
+client.
+
+## CLI
+
+```sh
+npx -y -p @tinyhumansai/toolrouter toolrouter savings [--days N] [--json]
+```
+
+Prints the account's savings over the last N days (default 30), per client.
+
+## MCP gateway
+
+`toolrouter-mcp` is an MCP server over stdio that routes over your other MCP
+servers; any MCP client sees a few tools instead of hundreds. See the
+[package README](https://github.com/tinyhumansai/toolrouter/tree/main/packages/toolrouter)
+for its config.

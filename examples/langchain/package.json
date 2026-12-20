@@ -1,0 +1,11 @@
+{
+  "name": "toolrouter-example-langchain",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "node index.ts" },
+  "dependencies": {
+    "@tinyhumansai/toolrouter-langchain": "workspace:*",
+    "zod": "^4.6.7",
+    "@langchain/core": "^1.5.6"
+  }
+}
