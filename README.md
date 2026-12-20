@@ -1,16 +1,37 @@
-# ToolRouter
+<p align="center">
+  <a href="https://toolrouter.tinyhumans.ai"><img src=".github/assets/og.png" alt="ToolRouter: up to 95% fewer tokens on every frontier call" width="820"></a>
+</p>
 
-**Up to 95% fewer tokens on every frontier call.**
+<h1 align="center">ToolRouter</h1>
+
+<p align="center"><b>Up to 95% fewer tokens on every frontier call.</b></p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/@tinyhumansai/toolrouter"><img alt="npm" src="https://img.shields.io/npm/v/@tinyhumansai/toolrouter?color=3fb27f&label=npm"></a>
+  <a href="https://www.npmjs.com/package/@tinyhumansai/toolrouter"><img alt="npm downloads" src="https://img.shields.io/npm/dm/@tinyhumansai/toolrouter?color=3fb27f"></a>
+  <a href="https://github.com/tinyhumansai/toolrouter/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/tinyhumansai/toolrouter/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/orgs/tinyhumansai/packages?repo_name=toolrouter"><img alt="GitHub Packages" src="https://img.shields.io/badge/GitHub_Packages-%40tinyhumansai%2Ftoolrouter-24292f?logo=github"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
+  <br>
+  <a href="https://toolrouter.tinyhumans.ai/docs/Home"><img alt="Docs" src="https://img.shields.io/badge/docs-toolrouter.tinyhumans.ai-3fb27f"></a>
+  <a href="https://toolrouter.tinyhumans.ai/docs/Claude-Code-Plugin"><img alt="Claude Code plugin" src="https://img.shields.io/badge/Claude_Code-plugin-d97757"></a>
+  <a href="https://toolrouter.tinyhumans.ai/docs/Integrations"><img alt="30+ integrations" src="https://img.shields.io/badge/integrations-30%2B-8b5cf6"></a>
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-ready-3178c6?logo=typescript&logoColor=white">
+  <img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-3776ab?logo=python&logoColor=white">
+</p>
+
+<p align="center">
+  <a href="https://toolrouter.tinyhumans.ai">Website</a> ·
+  <a href="https://toolrouter.tinyhumans.ai/docs/Home">Docs</a> ·
+  <a href="https://toolrouter.tinyhumans.ai/dashboard">Dashboard</a> ·
+  <a href="https://toolrouter.tinyhumans.ai/docs/Integrations">Integrations</a>
+</p>
 
 Your agent stops reading every tool definition on every call. ToolRouter picks
 the one tool call a task needs and fills its arguments; you keep the
-credentials and run the tool. Tool turns cost less, and the context window goes
-to the work instead of the catalog.
-
-[Website](https://toolrouter.tinyhumans.ai) ·
-[Docs](https://toolrouter.tinyhumans.ai/docs/Home) ·
-[Dashboard](https://toolrouter.tinyhumans.ai/dashboard) ·
-[Integrations](https://toolrouter.tinyhumans.ai/docs/Integrations)
+credentials and run the tool. Every answer tells you what it saved: tokens,
+**% saved** and estimated dollars. One package, `@tinyhumansai/toolrouter`,
+covers Claude Code, any MCP client and 30+ agent frameworks.
 
 | | Without the router | With ToolRouter | |
 |---|---|---|---|
@@ -36,6 +57,20 @@ Your account keeps the running total, shown in
 [the dashboard](https://toolrouter.tinyhumans.ai/dashboard), by
 `toolrouter savings`, and by `/toolrouter:savings` in Claude Code.
 [How savings are estimated](https://toolrouter.tinyhumans.ai/docs/Savings).
+
+## Screenshots
+
+**What your frontier model reads on every call, before and after** (measured on a 43-tool benchmark)
+
+<img src=".github/assets/context.png" alt="Prompt per frontier call: 13.6K tokens today, 3.7K with ToolRouter (−73%)" width="820">
+
+**Analytics: % saved, tokens and cost saved, per day and per client** (illustrative data)
+
+<img src=".github/assets/analytics.png" alt="The dashboard's Analytics page: 84% saved, tokens saved, cost saved, decision mix and savings by client" width="820">
+
+**Every integration, with its install line and a savings estimate**
+
+<img src=".github/assets/integrations.png" alt="The integrations section of toolrouter.tinyhumans.ai" width="820">
 
 ## Get started
 
