@@ -17,7 +17,7 @@
   <a href="https://toolrouter.tinyhumans.ai/docs/Claude-Code-Plugin"><img alt="Claude Code plugin" src="https://img.shields.io/badge/Claude_Code-plugin-d97757"></a>
   <a href="https://toolrouter.tinyhumans.ai/docs/Integrations"><img alt="30+ integrations" src="https://img.shields.io/badge/integrations-30%2B-8b5cf6"></a>
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-ready-3178c6?logo=typescript&logoColor=white">
-  <img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-3776ab?logo=python&logoColor=white">
+  <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-3776ab?logo=python&logoColor=white">
 </p>
 
 <p align="center">

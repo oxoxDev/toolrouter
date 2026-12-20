@@ -27,7 +27,8 @@ jobs:
         run: |
           v=$(python3 -c "import tomllib;print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
           [ "py-v$v" = "$GITHUB_REF_NAME" ] || { echo "tag $GITHUB_REF_NAME != package version py-v$v"; exit 1; }
-      - run: uv run --with pytest python -m pytest -q
+      # The core on the oldest supported Python; framework tests skip without their extras.
+      - run: uv venv -p 3.10 && uv pip install -e ".[test]" && .venv/bin/python -m pytest -q
       - run: uv build
       - uses: pypa/gh-action-pypi-publish@release/v1
         with:
